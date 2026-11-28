@@ -54,7 +54,7 @@ async function validateComponent(filePath) {
         for (const item of node) walk(item);
         return;
       }
-      if (node.type === 'TsInterfaceDeclaration' && node.id.value.endsWith('Props')) hasInterface = true;
+      if ((node.type === 'TsInterfaceDeclaration' || node.type === 'TsTypeAliasDeclaration') && node.id?.value?.endsWith('Props')) hasInterface = true;
       if (node.type === 'JSXAttribute' && (node.name?.value === 'className' || node.name?.name === 'className')) {
         scanClassName(node.value);
       }

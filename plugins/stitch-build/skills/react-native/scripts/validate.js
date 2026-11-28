@@ -64,7 +64,7 @@ async function validateComponent(filePath) {
         return;
       }
 
-      if (node.type === 'TsInterfaceDeclaration' && node.id.value.endsWith('Props')) {
+      if ((node.type === 'TsInterfaceDeclaration' || node.type === 'TsTypeAliasDeclaration') && node.id?.value?.endsWith('Props')) {
         hasInterface = true;
         if (parent?.type === 'ExportDeclaration') {
           hasExportedInterface = true;
