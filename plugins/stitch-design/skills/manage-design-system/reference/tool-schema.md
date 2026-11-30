@@ -15,11 +15,15 @@ This is the first step in creating a design system from a markdown file.
 > output token limit.
 
 ```bash
-python3 <SKILL_DIR>/scripts/upload_to_stitch.py \
+python3 <UPLOAD_TO_STITCH_SKILL_DIR>/scripts/upload_to_stitch.py \
   --project-id <PROJECT_ID> \
   --file-path /path/to/DESIGN.md \
   --api-key <API_KEY>
 ```
+
+Replace `<UPLOAD_TO_STITCH_SKILL_DIR>` with the absolute path to the installed
+`upload-to-stitch` skill directory (sibling to `manage-design-system`, or
+`plugins/stitch-design/skills/upload-to-stitch` in a repo clone).
 
 ---
 
