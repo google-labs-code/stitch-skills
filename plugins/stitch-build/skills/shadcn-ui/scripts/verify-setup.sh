@@ -58,7 +58,7 @@ else
     exit 1
 fi
 
-# Check if tsconfig.json has path aliases
+# Check if tsconfig.json or jsconfig.json has path aliases
 if [ -f "tsconfig.json" ]; then
     if grep -q '"@/\*"' tsconfig.json; then
         echo -e "${GREEN}✓${NC} Path aliases configured in tsconfig.json"
@@ -67,8 +67,16 @@ if [ -f "tsconfig.json" ]; then
         echo "  Add to compilerOptions.paths:"
         echo '  "@/*": ["./src/*"]'
     fi
+elif [ -f "jsconfig.json" ]; then
+    if grep -q '"@/\*"' jsconfig.json; then
+        echo -e "${GREEN}✓${NC} Path aliases configured in jsconfig.json"
+    else
+        echo -e "${YELLOW}⚠${NC} Path aliases not found in jsconfig.json"
+        echo "  Add to compilerOptions.paths:"
+        echo '  "@/*": ["./src/*"]'
+    fi
 else
-    echo -e "${YELLOW}⚠${NC} tsconfig.json not found (TypeScript not configured)"
+    echo -e "${YELLOW}⚠${NC} tsconfig.json or jsconfig.json not found (TypeScript/JavaScript not configured)"
 fi
 
 # Check if globals.css or equivalent exists
@@ -110,18 +118,29 @@ else
 fi
 
 # Check if lib/utils exists
-if [ -f "src/lib/utils.ts" ] || [ -f "lib/utils.ts" ]; then
-    echo -e "${GREEN}✓${NC} lib/utils.ts exists"
+UTILS_FILE=""
+for candidate in "src/lib/utils.ts" "lib/utils.ts" "src/lib/utils.js" "lib/utils.js" "src/lib/utils.tsx" "lib/utils.tsx" "src/lib/utils.jsx" "lib/utils.jsx"; do
+    if [ -f "$candidate" ]; then
+        UTILS_FILE="$candidate"
+        break
+    fi
+done
+
+if [ -z "$UTILS_FILE" ]; then
+    UTILS_FILE=$(find . -not -path "*/node_modules/*" \( -name "utils.ts" -o -name "utils.js" -o -name "utils.tsx" -o -name "utils.jsx" \) | grep "lib" | head -n 1)
+fi
+
+if [ -n "$UTILS_FILE" ] && [ -f "$UTILS_FILE" ]; then
+    echo -e "${GREEN}✓${NC} $UTILS_FILE exists"
     
-    # Check for cn function
-    UTILS_FILE=$(find . -not -path "*/node_modules/*" -name "utils.ts" | grep "lib" | head -n 1)
-    if grep -q "export function cn" "$UTILS_FILE"; then
+    # Check for cn function (supports function declaration, arrow function, or default export)
+    if grep -Eq "export (default )?(function|const|let|var) cn\b" "$UTILS_FILE"; then
         echo -e "${GREEN}✓${NC} cn() utility function present"
     else
         echo -e "${RED}✗${NC} cn() utility function missing"
     fi
 else
-    echo -e "${RED}✗${NC} lib/utils.ts not found"
+    echo -e "${RED}✗${NC} lib/utils not found"
 fi
 
 # Check package.json dependencies

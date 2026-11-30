@@ -8,14 +8,21 @@ import test from 'node:test';
 
 const verifier = fileURLToPath(new URL('../scripts/verify-setup.sh', import.meta.url));
 
-function fixture({ legacy = false, cssPath = 'src/index.css', css } = {}) {
+function fixture({
+  legacy = false,
+  cssPath = 'src/index.css',
+  css,
+  utilsPath = 'src/lib/utils.ts',
+  utilsCode = 'export function cn(...args) { return args; }',
+  configPath = 'tsconfig.json',
+} = {}) {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'stitch-tailwind-'));
   const write = (name, contents) => { mkdirSync(path.dirname(path.join(directory, name)), { recursive: true }); writeFileSync(path.join(directory, name), contents); };
   write('components.json', JSON.stringify({ tailwind: { config: legacy ? 'tailwind.config.js' : '', css: cssPath, cssVariables: true } }));
   write('package.json', JSON.stringify({ dependencies: { react: '^19.0.0', tailwindcss: legacy ? '^3.4.0' : '^4.0.0' } }));
   write(cssPath, css ?? (legacy ? '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n:root { --primary: red; }' : '@import "tailwindcss";\n@theme { --color-primary: red; }'));
-  write('src/lib/utils.ts', 'export function cn(...args) { return args; }');
-  write('tsconfig.json', '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}');
+  write(utilsPath, utilsCode);
+  write(configPath, '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}');
   mkdirSync(path.join(directory, 'src/components/ui'), { recursive: true });
   if (legacy) write('tailwind.config.js', 'export default {}');
   try { return spawnSync('bash', [verifier], { cwd: directory, encoding: 'utf8' }); }
@@ -48,4 +55,24 @@ test('accepts the single-quoted v4 import form', () => {
 test('does not treat a commented-out import as a Tailwind installation', () => {
   const result = fixture({ css: '/* @import "tailwindcss"; */\n:root { --primary: red; }' });
   assert.equal(result.status, 1, result.stdout + result.stderr);
+});
+
+test('accepts arrow function export const cn in utils.ts', () => {
+  const result = fixture({ utilsCode: 'import { clsx } from "clsx"; export const cn = (...inputs) => clsx(inputs);' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /cn\(\) utility function present/);
+  assert.doesNotMatch(result.stdout, /cn\(\) utility function missing/);
+});
+
+test('accepts JavaScript setup with jsconfig.json and utils.js', () => {
+  const result = fixture({
+    utilsPath: 'src/lib/utils.js',
+    utilsCode: 'export const cn = (...args) => args;',
+    configPath: 'jsconfig.json',
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Path aliases configured in jsconfig\.json/);
+  assert.match(result.stdout, /src\/lib\/utils\.js exists/);
+  assert.match(result.stdout, /cn\(\) utility function present/);
+  assert.doesNotMatch(result.stdout, /lib\/utils not found|cn\(\) utility function missing/);
 });
