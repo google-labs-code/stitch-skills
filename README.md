@@ -1,10 +1,140 @@
 # Stitch Design Skills
 
-A collection of agent skills and plugins for [Google Stitch](https://stitch.withgoogle.com), following the [Agent Skills](https://agentskills.io) open standard. Compatible with coding agents including Antigravity, Claude Code, Codex, Cursor, and OpenCode.
+A collection of agent skills and plugins for [Google Stitch](https://stitch.withgoogle.com), following the [Agent Skills](https://agentskills.io) open standard. Compatible with coding agents including Antigravity, Claude Code, Codex, Cursor, GitHub Copilot, and OpenCode.
 
 ## Prerequisites
 
-These skills require the **Stitch MCP** server to be configured and running in your agent's environment. Follow the [Stitch MCP Setup Instructions](https://stitch.withgoogle.com/docs/mcp/setup/) first to register the server and configure credentials.
+These skills require the **Stitch MCP** server (`https://stitch.googleapis.com/mcp`).
+
+> [!TIP]
+> **New — Stitch MCP App:** The Stitch MCP server now ships with an interactive **MCP App** (`ui://stitch.googleapis.com/project-viewer`) that renders directly inside MCP Apps–compatible clients (such as Antigravity, Claude, and VS Code) with no extra install. With it, you can:
+> - **Browse & preview visually:** Inspect Stitch projects, screen canvases, and design themes without leaving your editor or chat.
+> - **Trigger targeted design actions:** Select one or more screens directly in the viewer and hand them to your agent to **edit screens**, **generate design variants**, or **apply a design system** across selected screens.
+> - **Bridge directly to code:** Pick screens in the viewer and pair them with Stitch skills (such as `stitch::react-components` or `stitch::react-native`) to generate or sync frontend code.
+
+1. **Create a Stitch API key** at [stitch.withgoogle.com](https://stitch.withgoogle.com) (**Settings → API Keys**), or see the [Stitch MCP Setup Instructions](https://stitch.withgoogle.com/docs/mcp/setup/) for OAuth / Google Cloud authentication.
+2. **Add the `stitch` MCP server** for your agent below *(store API keys in your global/user config or environment variables — never commit keys to git)*:
+
+<details>
+<summary><strong>Antigravity</strong> — <code>~/.gemini/config/mcp_config.json</code></summary>
+
+Add to `~/.gemini/config/mcp_config.json` (global), then verify under **Customizations → Installed → MCP Servers** (or `/mcp` in the CLI):
+
+```json
+{
+  "mcpServers": {
+    "stitch": {
+      "serverUrl": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "YOUR_STITCH_API_KEY"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>Claude Code</strong> — <code>claude mcp add</code></summary>
+
+```bash
+claude mcp add --transport http stitch https://stitch.googleapis.com/mcp \
+  --header "X-Goog-Api-Key: YOUR_STITCH_API_KEY" \
+  --scope user
+```
+
+Verify with `claude mcp list` or `/mcp` inside a session.
+
+</details>
+
+<details>
+<summary><strong>Codex</strong> — <code>~/.codex/config.toml</code></summary>
+
+Export `STITCH_API_KEY` in your shell, then add to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.stitch]
+url = "https://stitch.googleapis.com/mcp"
+
+[mcp_servers.stitch.env_http_headers]
+X-Goog-Api-Key = "STITCH_API_KEY"
+```
+
+*(Alternatively, use `[mcp_servers.stitch.http_headers]` with a literal key value.)*
+
+</details>
+
+<details>
+<summary><strong>Cursor</strong> — <code>~/.cursor/mcp.json</code></summary>
+
+Add to `~/.cursor/mcp.json` (global) or `.cursor/mcp.json` (project, using `${env:STITCH_API_KEY}` to avoid committing secrets):
+
+```json
+{
+  "mcpServers": {
+    "stitch": {
+      "url": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "${env:STITCH_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>OpenCode</strong> — <code>opencode.json</code></summary>
+
+Export `STITCH_API_KEY` in your shell, then add to `~/.config/opencode/opencode.json` (global) or project `opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "stitch": {
+      "type": "remote",
+      "url": "https://stitch.googleapis.com/mcp",
+      "enabled": true,
+      "oauth": false,
+      "headers": {
+        "X-Goog-Api-Key": "{env:STITCH_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+<details>
+<summary><strong>VS Code / GitHub Copilot</strong> — <code>.vscode/mcp.json</code> (or user <code>mcp.json</code>)</summary>
+
+```json
+{
+  "servers": {
+    "stitch": {
+      "type": "http",
+      "url": "https://stitch.googleapis.com/mcp",
+      "headers": {
+        "X-Goog-Api-Key": "${input:stitch_api_key}"
+      }
+    }
+  },
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "stitch_api_key",
+      "description": "Google Stitch API Key",
+      "password": true
+    }
+  ]
+}
+```
+
+</details>
 
 > **Docs navigation:** If a link on [stitch.withgoogle.com/docs](https://stitch.withgoogle.com/docs/) redirects incorrectly, open the target path under the same host (e.g. `https://stitch.withgoogle.com/docs/learn/device-types/`).
 
@@ -139,11 +269,11 @@ Navigate to **Settings → Plugin Marketplaces → Add** and fill in:
 </details>
 
 <details>
-<summary><strong>OpenCode</strong> — manual skill copy, naming note &amp; MCP setup</summary>
+<summary><strong>OpenCode</strong> — manual skill copy &amp; naming note</summary>
 
 OpenCode does **not** use `npx plugins` or the Codex/Claude marketplace layout. Although `npx skills ... -a opencode` is supported, **8 of the 15 skills use `stitch::…` names** that require manual renaming for OpenCode.
 
-**1. Skills** — copy the skill folders you need into `.opencode/skills/` (OpenCode also discovers `.claude/skills/` and `.agents/skills/`; see [OpenCode skills docs](https://opencode.ai/docs/skills/)):
+Copy the skill folders you need into `.opencode/skills/` (OpenCode also discovers `.claude/skills/` and `.agents/skills/`; see [OpenCode skills docs](https://opencode.ai/docs/skills/)):
 
 ```bash
 mkdir -p .opencode/skills
@@ -153,22 +283,7 @@ cp -R plugins/stitch-design/skills/generate-design .opencode/skills/generate-des
 
 > **Naming:** OpenCode requires skill `name` frontmatter to be lowercase kebab-case and match the directory name. Skills that use `stitch::…` names need their `name` field and folder aligned before OpenCode will load them. Extra frontmatter such as `allowed-tools` is ignored.
 
-**2. Stitch MCP** — add a remote MCP entry in project `opencode.json` or `~/.config/opencode/opencode.json` using the endpoint and credentials from the [Stitch MCP setup](https://stitch.withgoogle.com/docs/mcp/setup/):
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "stitch": {
-      "type": "remote",
-      "url": "YOUR_STITCH_MCP_URL",
-      "enabled": true
-    }
-  }
-}
-```
-
-Tool names inside skill instructions may differ from OpenCode builtins (`webfetch` / `bash` instead of `web_fetch` / `run_command`). Prefer the OpenCode tool names when adapting a skill for OpenCode.
+Tool names inside skill instructions may differ from OpenCode builtins (`webfetch` / `bash` instead of `web_fetch` / `run_command`). Prefer the OpenCode tool names when adapting a skill for OpenCode. For Stitch MCP setup in `opencode.json`, see [Prerequisites](#prerequisites).
 
 </details>
 
