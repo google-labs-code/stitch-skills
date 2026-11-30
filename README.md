@@ -2,15 +2,18 @@
 
 A collection of agent skills and plugins for [Google Stitch](https://stitch.withgoogle.com), following the [Agent Skills](https://agentskills.io) open standard. Compatible with coding agents including Antigravity, Claude Code, Codex, Cursor, GitHub Copilot, and OpenCode.
 
+## ✨ Newly Launched: Stitch MCP App
+
+We recently launched the **Stitch MCP App** (`ui://stitch.googleapis.com/project-viewer`) — an interactive UI built into the Stitch MCP server that renders directly inside MCP Apps–compatible clients (such as Antigravity, Claude, and VS Code) with no extra install. Once Stitch MCP is [configured below](#prerequisites), it works automatically.
+
+With the Stitch MCP App, you can:
+
+- **Browse & preview visually:** Inspect Stitch projects, screen canvases, and design themes without leaving your editor or chat.
+- **Trigger targeted design actions:** Select one or more screens directly in the viewer and hand them to your agent to **edit screens**, **generate design variants**, or **apply a design system** across selected screens.
+
 ## Prerequisites
 
 These skills require the **Stitch MCP** server (`https://stitch.googleapis.com/mcp`).
-
-> [!TIP]
-> **New — Stitch MCP App:** The Stitch MCP server now ships with an interactive **MCP App** (`ui://stitch.googleapis.com/project-viewer`) that renders directly inside MCP Apps–compatible clients (such as Antigravity, Claude, and VS Code) with no extra install. With it, you can:
-> - **Browse & preview visually:** Inspect Stitch projects, screen canvases, and design themes without leaving your editor or chat.
-> - **Trigger targeted design actions:** Select one or more screens directly in the viewer and hand them to your agent to **edit screens**, **generate design variants**, or **apply a design system** across selected screens.
-> - **Bridge directly to code:** Pick screens in the viewer and pair them with Stitch skills (such as `stitch::react-components` or `stitch::react-native`) to generate or sync frontend code.
 
 1. **Create a Stitch API key** at [stitch.withgoogle.com](https://stitch.withgoogle.com) (**Settings → API Keys**), or see the [Stitch MCP Setup Instructions](https://stitch.withgoogle.com/docs/mcp/setup/) for OAuth / Google Cloud authentication.
 2. **Add the `stitch` MCP server** for your agent below *(store API keys in your global/user config or environment variables — never commit keys to git)*:
