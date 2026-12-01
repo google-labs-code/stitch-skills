@@ -1,7 +1,14 @@
 {
   "name": "stitch-design",
+  "displayName": "Stitch Design",
   "description": "Design workflows for Google Stitch — convert code to designs, generate screens from text/images, manage design systems, extract static HTML, and upload assets.",
   "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Generate a Stitch UI design screen from this product brief",
+    "Convert my frontend app in this repo into Stitch designs and a DESIGN.md",
+    "Extract a DESIGN.md design system from the frontend code in this repo"
+  ],
   "author": {
     "name": "google-labs-code"
   },

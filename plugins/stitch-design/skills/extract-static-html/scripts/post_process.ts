@@ -244,7 +244,7 @@ export function resolveLocalFile(localPath: string, baseDir: string): string | n
   try {
     const realCandidate = fs.realpathSync(candidate);
     const rel = path.relative(realRoot, realCandidate);
-    if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    if (!rel || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
       return null;
     }
     if (!getMime(realCandidate)) {

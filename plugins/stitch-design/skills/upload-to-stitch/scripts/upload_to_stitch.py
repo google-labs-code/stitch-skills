@@ -74,7 +74,7 @@ _ALLOWED_API_HOSTS_RE = re.compile(
     r"^(?:[a-z0-9-]+\.)*stitch\.googleapis\.com$"
     r"|^[a-z0-9-]+-stitch\.sandbox\.googleapis\.com$"
 )
-_PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+_PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
 
 def _normalize_project_id(project_id: str) -> str:
@@ -88,8 +88,14 @@ def _normalize_project_id(project_id: str) -> str:
   if not normalized:
     print("Error: --project-id must not be empty.")
     sys.exit(1)
-  if normalized in (".", "..") or not _PROJECT_ID_RE.fullmatch(normalized):
-    print(f"Error: Invalid --project-id '{project_id}'.")
+  # The id is interpolated into the request path, so anything outside this set
+  # ("/", "?", "#", "..", "%", spaces) could redirect the authenticated request
+  # to a different API path or query.
+  if not _PROJECT_ID_RE.fullmatch(normalized):
+    print(
+        f"Error: Invalid --project-id {project_id!r}: only letters, digits,"
+        " '_' and '-' are allowed (optionally prefixed with 'projects/')."
+    )
     sys.exit(1)
   return normalized
 
@@ -104,36 +110,66 @@ def _normalize_api_url(api_url: str) -> str:
   """
   parsed = urllib.parse.urlsplit(api_url.strip())
   if parsed.scheme.lower() != "https":
-    print(f"Error: --api-url must use https:// (got '{api_url}').")
+    print(f"Error: Invalid --api-url {api_url!r}: must use https://.")
     sys.exit(1)
   if parsed.username or parsed.password:
-    print("Error: --api-url must not contain credentials.")
+    print("Error: Invalid --api-url: must not contain credentials.")
     sys.exit(1)
   hostname = (parsed.hostname or "").lower()
   if not _ALLOWED_API_HOSTS_RE.fullmatch(hostname):
     print(
-        f"Error: --api-url host '{hostname}' is not an allowed Stitch API host"
-        " (expected stitch.googleapis.com)."
+        f"Error: Invalid --api-url host '{hostname}': not an allowed Stitch API"
+        " host (expected stitch.googleapis.com)."
     )
     sys.exit(1)
   if parsed.query or parsed.fragment:
-    print("Error: --api-url must not include query parameters or fragments.")
+    print(
+        "Error: Invalid --api-url: must not include query parameters or"
+        " fragments."
+    )
     sys.exit(1)
   clean_path = parsed.path.rstrip("/")
   if clean_path == "/mcp":
     clean_path = ""
   elif clean_path:
     print(
-        f"Error: --api-url has unexpected path '{parsed.path}'"
+        f"Error: Invalid --api-url: unexpected path '{parsed.path}'"
         " (expected base URL or '/mcp')."
     )
     sys.exit(1)
   try:
     port = f":{parsed.port}" if parsed.port else ""
   except ValueError:
-    print(f"Error: Invalid port in --api-url '{api_url}'.")
+    print(f"Error: Invalid --api-url: invalid port in '{api_url}'.")
     sys.exit(1)
   return f"https://{hostname}{port}"
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+  """Refuse redirects.
+
+  urllib's default redirect handling re-sends the original request headers,
+  including X-Goog-Api-Key, to whatever host the Location header names.
+  The Stitch API does not redirect batchCreate, so any redirect is treated
+  as an error instead of forwarding the credential.
+  """
+
+  def redirect_request(self, req, fp, code, msg, headers, newurl):
+    raise urllib.error.HTTPError(
+        req.full_url,
+        code,
+        f"Refusing to follow redirect to {newurl} (would forward API key)",
+        headers,
+        fp,
+    )
+
+
+def _safe_urlopen(req, timeout=120, context=None):
+  """urlopen equivalent that never follows redirects."""
+  handlers = [_NoRedirectHandler()]
+  if context is not None:
+    handlers.append(urllib.request.HTTPSHandler(context=context))
+  return urllib.request.build_opener(*handlers).open(req, timeout=timeout)
 
 
 def call_batch_create_screens(
@@ -142,7 +178,7 @@ def call_batch_create_screens(
     project_id: str,
     requests: list[dict[str, Any]],
     create_screen_instances: bool = False,
-    urlopen: Any = urllib.request.urlopen,
+    urlopen: Any = _safe_urlopen,
 ) -> dict[str, Any]:
   """Call BatchCreateScreens REST API directly.
 
@@ -318,6 +354,10 @@ def parse_args():
 def main():
   args = parse_args()
 
+  # Validate the destination before reading the file or sending the key.
+  normalized_api_url = _normalize_api_url(args.api_url)
+  normalized_project_id = _normalize_project_id(args.project_id)
+
   file_path = args.file_path
   file_suffix = file_path.suffix.lower()
   mime_type = _MIME_TYPES.get(file_suffix)
@@ -336,9 +376,6 @@ def main():
   if not file_path.is_file():
     print(f"Error: Not a file: {file_path}")
     sys.exit(1)
-
-  normalized_api_url = _normalize_api_url(args.api_url)
-  normalized_project_id = _normalize_project_id(args.project_id)
 
   if args.generated_by and mime_type not in ("text/html", "text/markdown"):
     print("Warning: --generated-by is ignored for image uploads.")
