@@ -30,6 +30,10 @@ import puppeteer, { type Browser, type Frame } from 'puppeteer';
 import path from 'node:path';
 import fs from 'node:fs';
 import { shouldInlineFrame } from './frame_policy.ts';
+import {
+  launchBrowserWithSandboxFallback,
+  validateSnapshotUrl,
+} from './snapshot_security.ts';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -199,11 +203,9 @@ function validateOpts(opts: Opts): void {
 
   if (opts.url) {
     try {
-      new URL(opts.url);
-    } catch {
-      errors.push(
-        `Invalid URL: "${opts.url}". Must be a valid URL (e.g., http://localhost:5173)`,
-      );
+      validateSnapshotUrl(opts.url);
+    } catch (e: unknown) {
+      errors.push((e as Error).message);
     }
   }
 
@@ -299,15 +301,10 @@ async function snapshot(opts: Opts): Promise<void> {
 
     // ----- Launch browser -----
     console.log('🚀 Launching browser...');
-    browser = await puppeteer.launch({
-      headless: true,
-      args: [
-        '--no-sandbox',
-        '--disable-setuid-sandbox',
-        '--disable-dev-shm-usage',
-        `--window-size=${width},${height}`,
-      ],
-    });
+    browser = await launchBrowserWithSandboxFallback(
+      (args) => puppeteer.launch({ headless: true, args }),
+      [`--window-size=${width},${height}`],
+    );
 
     const page = await browser.newPage();
     await page.setViewport({ width, height });

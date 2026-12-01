@@ -14,6 +14,14 @@ fi
 DOWNLOAD_URL="$1"
 OUTPUT_PATH="$2"
 
+case "$DOWNLOAD_URL" in
+  https://*) ;;
+  *)
+    echo "✗ Error: Download URL must use https://"
+    exit 1
+    ;;
+esac
+
 # Create directory if it doesn't exist
 OUTPUT_DIR=$(dirname "$OUTPUT_PATH")
 mkdir -p "$OUTPUT_DIR"
@@ -23,7 +31,7 @@ echo "Saving to: $OUTPUT_PATH"
 
 # Use curl with follow redirects; -f fails on HTTP errors so an error
 # response (e.g. an expired signed URL) is not saved as the asset
-if curl -L -f -o "$OUTPUT_PATH" "$DOWNLOAD_URL"; then
+if curl -L -f --proto '=https' --proto-redir '=https' -o "$OUTPUT_PATH" -- "$DOWNLOAD_URL"; then
   echo "✓ Successfully downloaded to $OUTPUT_PATH"
 
   # Display file size for verification

@@ -20,6 +20,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 // ---------------------------------------------------------------------------
 // MIME type mapping
@@ -40,8 +41,8 @@ const MIME_MAP: Record<string, string> = {
   '.cur': 'image/x-icon',
 };
 
-function getMime(filePath: string): string {
-  return MIME_MAP[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+export function getMime(filePath: string): string | null {
+  return MIME_MAP[path.extname(filePath).toLowerCase()] ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -221,20 +222,39 @@ function extractCssUrls(text: string): CssUrlRef[] {
 // ---------------------------------------------------------------------------
 // Local path resolution
 // ---------------------------------------------------------------------------
-function resolveLocalFile(localPath: string, baseDir: string): string | null {
-  const candidates = [localPath];
-  if (baseDir) {
-    candidates.push(path.join(baseDir, localPath.replace(/^\//, '')));
+export function resolveLocalFile(localPath: string, baseDir: string): string | null {
+  const cleanPath = localPath.split(/[?#]/)[0];
+  if (!cleanPath || !getMime(cleanPath)) {
+    return null;
   }
 
-  for (const candidate of candidates) {
-    try {
-      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-        return candidate;
-      }
-    } catch {
-      // Permission errors, etc. — skip
+  let realRoot: string;
+  try {
+    realRoot = fs.realpathSync(path.resolve(baseDir || process.cwd()));
+  } catch {
+    return null;
+  }
+
+  const stripped = cleanPath.replace(/^[/\\]+/, '');
+  if (!stripped) {
+    return null;
+  }
+
+  const candidate = path.resolve(realRoot, stripped);
+  try {
+    const realCandidate = fs.realpathSync(candidate);
+    const rel = path.relative(realRoot, realCandidate);
+    if (!rel || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) {
+      return null;
     }
+    if (!getMime(realCandidate)) {
+      return null;
+    }
+    if (fs.statSync(realCandidate).isFile()) {
+      return realCandidate;
+    }
+  } catch {
+    // Missing file, permission errors, etc. — skip
   }
   return null;
 }
@@ -249,6 +269,10 @@ function readFileAtomic(
   filePath: string,
   maxSize: number,
 ): { size: number; mime: string; b64: string } | { size: number; tooLarge: true } | null {
+  const mime = getMime(filePath);
+  if (!mime) {
+    return null;
+  }
   let fd: number;
   try {
     fd = fs.openSync(filePath, 'r');
@@ -258,10 +282,12 @@ function readFileAtomic(
   }
   try {
     const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) {
+      return null;
+    }
     if (stat.size > maxSize) {
       return { size: stat.size, tooLarge: true };
     }
-    const mime = getMime(filePath);
     const b64 = fs.readFileSync(fd).toString('base64');
     return { size: stat.size, mime, b64 };
   } finally {
@@ -285,7 +311,7 @@ function isLocalPath(url: string): boolean {
 // ---------------------------------------------------------------------------
 // Inline images in HTML
 // ---------------------------------------------------------------------------
-function inlineImages(
+export function inlineImages(
   html: string,
   baseDir: string,
   maxSize: number,
@@ -495,4 +521,6 @@ function main(): void {
   }
 }
 
-main();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main();
+}
