@@ -34,9 +34,11 @@ import base64
 import json
 import os
 import pathlib
+import re
 import sys
 from typing import Any
 import urllib.error
+import urllib.parse
 import urllib.request
 
 try:
@@ -79,7 +81,66 @@ def _normalize_project_id(project_id: str) -> str:
   if not normalized:
     print("Error: --project-id must not be empty.")
     sys.exit(1)
+  # The id is interpolated into the request path, so anything outside this set
+  # ("/", "?", "#", "..", "%", spaces) could redirect the authenticated request
+  # to a different API path or query.
+  if not _PROJECT_ID_RE.fullmatch(normalized):
+    print(
+        f"Error: Invalid --project-id {project_id!r}: only letters, digits,"
+        " '_' and '-' are allowed (optionally prefixed with 'projects/')."
+    )
+    sys.exit(1)
   return normalized
+
+
+_PROJECT_ID_RE = re.compile(r"[A-Za-z0-9_-]+")
+
+_LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+
+def _validate_api_url(api_url: str) -> str:
+  """Require https so the API key is never sent in cleartext.
+
+  Plain http is allowed only for loopback hosts (local testing).
+  """
+  parsed = urllib.parse.urlsplit(api_url)
+  host = (parsed.hostname or "").lower()
+  if parsed.scheme == "https" and host:
+    return api_url
+  if parsed.scheme == "http" and host in _LOOPBACK_HOSTS:
+    return api_url
+  print(
+      f"Error: Invalid --api-url {api_url!r}: must be https:// (http:// is"
+      " only allowed for localhost)."
+  )
+  sys.exit(1)
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+  """Refuse redirects.
+
+  urllib's default redirect handling re-sends the original request headers,
+  including X-Goog-Api-Key, to whatever host the Location header names.
+  The Stitch API does not redirect batchCreate, so any redirect is treated
+  as an error instead of forwarding the credential.
+  """
+
+  def redirect_request(self, req, fp, code, msg, headers, newurl):
+    raise urllib.error.HTTPError(
+        req.full_url,
+        code,
+        f"Refusing to follow redirect to {newurl} (would forward API key)",
+        headers,
+        fp,
+    )
+
+
+def _safe_urlopen(req, timeout=120, context=None):
+  """urlopen equivalent that never follows redirects."""
+  handlers = [_NoRedirectHandler()]
+  if context is not None:
+    handlers.append(urllib.request.HTTPSHandler(context=context))
+  return urllib.request.build_opener(*handlers).open(req, timeout=timeout)
 
 
 def call_batch_create_screens(
@@ -88,7 +149,7 @@ def call_batch_create_screens(
     project_id: str,
     requests: list[dict[str, Any]],
     create_screen_instances: bool = False,
-    urlopen: Any = urllib.request.urlopen,
+    urlopen: Any = _safe_urlopen,
 ) -> dict[str, Any]:
   """Call BatchCreateScreens REST API directly.
 
@@ -262,6 +323,10 @@ def parse_args():
 
 def main():
   args = parse_args()
+
+  # Validate the destination before reading the file or sending the key.
+  _validate_api_url(args.api_url)
+  _normalize_project_id(args.project_id)
 
   file_path = args.file_path
   file_suffix = file_path.suffix.lower()
