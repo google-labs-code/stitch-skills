@@ -38,6 +38,16 @@ for (const [name, source, expected] of [
     /Found 1 hardcoded colors[\s\S]*- #00ff00/,
   ],
   [
+    'a hex color in a template literal',
+    'const styles = StyleSheet.create({ card: { backgroundColor: `#ff0000` } });',
+    /Found 1 hardcoded colors[\s\S]*- #ff0000/,
+  ],
+  [
+    'an rgba color in a template literal',
+    'const shadow = (alpha: number) => `rgba(0, 0, 0, ${alpha})`;',
+    /Found 1 hardcoded colors[\s\S]*- rgba\(0, 0, 0, /,
+  ],
+  [
     'a web element in a map callback',
     'export const Card = ({ items }: CardProps) => <View>{items.map((item) => <div key={item} />)}</View>;',
     /Found HTML elements: div/,
@@ -64,6 +74,10 @@ for (const [name, source] of [
   [
     'theme tokens in StyleSheet.create',
     'const styles = StyleSheet.create({ card: { backgroundColor: colors.surface, padding: 16 } });',
+  ],
+  [
+    'a template literal without colors',
+    'const label = (count: number) => `${count} items`;',
   ],
   [
     'native components in a style array and a map callback',
