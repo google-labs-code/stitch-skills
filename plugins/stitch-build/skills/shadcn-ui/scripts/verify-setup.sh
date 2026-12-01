@@ -51,7 +51,7 @@ fi
 
 if [ "$TAILWIND_V4" = true ]; then
     echo -e "${GREEN}✓${NC} Tailwind CSS-first setup found"
-elif [ -f "tailwind.config.js" ] || [ -f "tailwind.config.ts" ]; then
+elif [ -f "tailwind.config.js" ] || [ -f "tailwind.config.cjs" ] || [ -f "tailwind.config.mjs" ] || [ -f "tailwind.config.ts" ]; then
     echo -e "${GREEN}✓${NC} Tailwind config found"
 else
     echo -e "${RED}✗${NC} Tailwind config or CSS-first import not found"

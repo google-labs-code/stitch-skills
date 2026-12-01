@@ -10,6 +10,7 @@ const verifier = fileURLToPath(new URL('../scripts/verify-setup.sh', import.meta
 
 function fixture({
   legacy = false,
+  legacyConfig = 'tailwind.config.js',
   cssPath = 'src/index.css',
   css,
   utilsPath = 'src/lib/utils.ts',
@@ -18,13 +19,13 @@ function fixture({
 } = {}) {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'stitch-tailwind-'));
   const write = (name, contents) => { mkdirSync(path.dirname(path.join(directory, name)), { recursive: true }); writeFileSync(path.join(directory, name), contents); };
-  write('components.json', JSON.stringify({ tailwind: { config: legacy ? 'tailwind.config.js' : '', css: cssPath, cssVariables: true } }));
+  write('components.json', JSON.stringify({ tailwind: { config: legacy ? legacyConfig : '', css: cssPath, cssVariables: true } }));
   write('package.json', JSON.stringify({ dependencies: { react: '^19.0.0', tailwindcss: legacy ? '^3.4.0' : '^4.0.0' } }));
   write(cssPath, css ?? (legacy ? '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n:root { --primary: red; }' : '@import "tailwindcss";\n@theme { --color-primary: red; }'));
   write(utilsPath, utilsCode);
   write(configPath, '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}');
   mkdirSync(path.join(directory, 'src/components/ui'), { recursive: true });
-  if (legacy) write('tailwind.config.js', 'export default {}');
+  if (legacy) write(legacyConfig, 'export default {}');
   try { return spawnSync('bash', [verifier], { cwd: directory, encoding: 'utf8' }); }
   finally { rmSync(directory, { recursive: true, force: true }); }
 }
@@ -46,6 +47,14 @@ test('keeps supporting Tailwind v3 configuration and directives', () => {
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /Tailwind directives missing|Global CSS file not found/);
 });
+
+for (const legacyConfig of ['tailwind.config.cjs', 'tailwind.config.mjs']) {
+  test(`recognizes a Tailwind v3 ${legacyConfig}`, () => {
+    const result = fixture({ legacy: true, legacyConfig });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /Tailwind config found/);
+  });
+}
 
 test('accepts the single-quoted v4 import form', () => {
   const result = fixture({ css: "@import 'tailwindcss';\n@theme { --color-primary: red; }" });
