@@ -147,13 +147,13 @@ Install all Stitch Design Skills from https://github.com/google-labs-code/stitch
 
 ### 2. Install via CLI
 
-This repository packages 15 skills into 3 skill-only plugins (`stitch-design`, `stitch-build`, `stitch-utilities`). Choose whichever cross-platform installer fits your agent:
+This repository packages 16 skills into 3 skill-only plugins (`stitch-design`, `stitch-build`, `stitch-utilities`). Choose whichever cross-platform installer fits your agent:
 
 **Option A — Install skills (`npx skills`, broadest platform support)**  
 Works across Antigravity, Claude Code, Codex, Cursor, GitHub Copilot, and other Agent Skills–compatible clients:
 
 ```bash
-# Install all 15 Stitch skills (auto-detects your installed agents)
+# Install all 16 Stitch skills (auto-detects your installed agents)
 npx skills add google-labs-code/stitch-skills --skill '*'
 
 # Target a specific agent globally (-g) or for the current workspace (omit -g)
@@ -265,7 +265,7 @@ Navigate to **Settings → Plugin Marketplaces → Add** and fill in:
 <details>
 <summary><strong>OpenCode</strong> — manual skill copy &amp; naming note</summary>
 
-OpenCode does **not** use `npx plugins` or the Codex/Claude marketplace layout. Although `npx skills ... -a opencode` is supported, **8 of the 15 skills use `stitch::…` names** that require manual renaming for OpenCode.
+OpenCode does **not** use `npx plugins` or the Codex/Claude marketplace layout. Although `npx skills ... -a opencode` is supported, **8 of the 16 skills use `stitch::…` names** that require manual renaming for OpenCode.
 
 Copy the skill folders you need into `.opencode/skills/` (OpenCode also discovers `.claude/skills/` and `.agents/skills/`; see [OpenCode skills docs](https://opencode.ai/docs/skills/)):
 
