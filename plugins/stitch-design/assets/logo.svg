@@ -1,0 +1,34 @@
+<svg
+  width="40"
+  height="16"
+  viewBox="0 0 39 16"
+  fill="transparent"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <style>
+    .pill { fill: #000000; }
+    .dot { fill: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+      .pill { fill: #ffffff; }
+      .dot { fill: #000000; }
+    }
+  </style>
+  <rect
+    width="38.6822"
+    height="15.9936"
+    rx="7.99679"
+    class="pill"
+  />
+  <circle
+    cx="15.0938"
+    cy="7.62138"
+    r="2.04569"
+    class="dot"
+  />
+  <circle
+    cx="22.9046"
+    cy="7.62138"
+    r="2.04569"
+    class="dot"
+  />
+</svg>
