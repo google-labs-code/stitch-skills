@@ -34,9 +34,11 @@ import base64
 import json
 import os
 import pathlib
+import re
 import sys
 from typing import Any
 import urllib.error
+import urllib.parse
 import urllib.request
 
 try:
@@ -68,6 +70,13 @@ def encode_file(path: pathlib.Path) -> str:
     return base64.b64encode(f.read()).decode("utf-8")
 
 
+_ALLOWED_API_HOSTS_RE = re.compile(
+    r"^(?:[a-z0-9-]+\.)*stitch\.googleapis\.com$"
+    r"|^[a-z0-9-]+-stitch\.sandbox\.googleapis\.com$"
+)
+_PROJECT_ID_RE = re.compile(r"^[A-Za-z0-9_.-]+$")
+
+
 def _normalize_project_id(project_id: str) -> str:
   """Return the bare project id, stripping an optional 'projects/' prefix.
 
@@ -79,7 +88,52 @@ def _normalize_project_id(project_id: str) -> str:
   if not normalized:
     print("Error: --project-id must not be empty.")
     sys.exit(1)
+  if normalized in (".", "..") or not _PROJECT_ID_RE.fullmatch(normalized):
+    print(f"Error: Invalid --project-id '{project_id}'.")
+    sys.exit(1)
   return normalized
+
+
+def _normalize_api_url(api_url: str) -> str:
+  """Validate and normalize the Stitch API base URL.
+
+  Enforces https:// and an expected Stitch API host so X-Goog-Api-Key cannot
+  be sent over cleartext HTTP or to an arbitrary server, and strips a trailing
+  '/mcp' segment when an MCP endpoint URL (e.g.
+  https://stitch.googleapis.com/mcp) is supplied.
+  """
+  parsed = urllib.parse.urlsplit(api_url.strip())
+  if parsed.scheme.lower() != "https":
+    print(f"Error: --api-url must use https:// (got '{api_url}').")
+    sys.exit(1)
+  if parsed.username or parsed.password:
+    print("Error: --api-url must not contain credentials.")
+    sys.exit(1)
+  hostname = (parsed.hostname or "").lower()
+  if not _ALLOWED_API_HOSTS_RE.fullmatch(hostname):
+    print(
+        f"Error: --api-url host '{hostname}' is not an allowed Stitch API host"
+        " (expected stitch.googleapis.com)."
+    )
+    sys.exit(1)
+  if parsed.query or parsed.fragment:
+    print("Error: --api-url must not include query parameters or fragments.")
+    sys.exit(1)
+  clean_path = parsed.path.rstrip("/")
+  if clean_path == "/mcp":
+    clean_path = ""
+  elif clean_path:
+    print(
+        f"Error: --api-url has unexpected path '{parsed.path}'"
+        " (expected base URL or '/mcp')."
+    )
+    sys.exit(1)
+  try:
+    port = f":{parsed.port}" if parsed.port else ""
+  except ValueError:
+    print(f"Error: Invalid port in --api-url '{api_url}'.")
+    sys.exit(1)
+  return f"https://{hostname}{port}"
 
 
 def call_batch_create_screens(
@@ -106,7 +160,8 @@ def call_batch_create_screens(
     Parsed JSON response dict.
   """
   project_id = _normalize_project_id(project_id)
-  url = f"{api_url.rstrip('/')}/v1/projects/{project_id}/screens:batchCreate"
+  base_api_url = _normalize_api_url(api_url)
+  url = f"{base_api_url}/v1/projects/{project_id}/screens:batchCreate"
 
   payload = {
       "parent": f"projects/{project_id}",
@@ -282,6 +337,9 @@ def main():
     print(f"Error: Not a file: {file_path}")
     sys.exit(1)
 
+  normalized_api_url = _normalize_api_url(args.api_url)
+  normalized_project_id = _normalize_project_id(args.project_id)
+
   if args.generated_by and mime_type not in ("text/html", "text/markdown"):
     print("Warning: --generated-by is ignored for image uploads.")
 
@@ -295,13 +353,13 @@ def main():
       mime_type, b64_data, title=args.title, generated_by=args.generated_by,
   )
 
-  print(f"\nUploading to project: {args.project_id}")
-  print(f"API URL:   {args.api_url}")
+  print(f"\nUploading to project: {normalized_project_id}")
+  print(f"API URL:   {normalized_api_url}")
 
   result = call_batch_create_screens(
-      api_url=args.api_url,
+      api_url=normalized_api_url,
       api_key=args.api_key,
-      project_id=args.project_id,
+      project_id=normalized_project_id,
       requests=[screen_request],
       create_screen_instances=args.create_screen_instances,
   )

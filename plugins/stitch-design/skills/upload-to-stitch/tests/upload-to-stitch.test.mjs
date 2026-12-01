@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,32 +9,7 @@ import test from 'node:test';
 const script = fileURLToPath(new URL('../scripts/upload_to_stitch.py', import.meta.url));
 const scriptsDir = path.dirname(script);
 
-// A tiny local API stand-in that records the request and answers 200.
-// mode 'json' answers valid JSON; mode 'html' answers a non-UTF-8 HTML page.
-function startCaptureServer(mode) {
-  let captured = null;
-  const server = http.createServer((req, res) => {
-    const chunks = [];
-    req.on('data', (c) => chunks.push(c));
-    req.on('end', () => {
-      captured = { url: req.url, body: Buffer.concat(chunks).toString('utf8') };
-      const payload = mode === 'html'
-        ? Buffer.from('<html><body>gateway page \xff\xfe</body></html>', 'latin1')
-        : Buffer.from(JSON.stringify({ screens: [] }));
-      res.writeHead(200, { 'content-type': 'application/json', 'content-length': payload.length });
-      res.end(payload);
-    });
-  });
-  return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve({
-      server,
-      port: server.address().port,
-      captured: () => captured,
-    }));
-  });
-}
-
-function runUpload({ projectId, file, apiUrl, env }) {
+function runUpload({ projectId, file, apiUrl = 'https://stitch.googleapis.com', env }) {
   return spawnSync(
     'python3',
     [script, '--project-id', projectId, '--file-path', file, '--api-key', 'test-key', '--api-url', apiUrl],
@@ -43,24 +17,46 @@ function runUpload({ projectId, file, apiUrl, env }) {
   );
 }
 
-// Async variant for tests that serve the request from a local server on this
-// process: spawnSync would block the event loop and deadlock the server.
-function runUploadAsync({ projectId, file, apiUrl }) {
-  return new Promise((resolve, reject) => {
-    const child = spawn(
-      'python3',
-      [script, '--project-id', projectId, '--file-path', file, '--api-key', 'test-key', '--api-url', apiUrl],
-      { timeout: 10000 },
-    );
-    let stdout = '';
-    let stderr = '';
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    child.stdout.on('data', (d) => { stdout += d; });
-    child.stderr.on('data', (d) => { stderr += d; });
-    child.on('error', reject);
-    child.on('close', (status) => resolve({ status, stdout, stderr }));
-  });
+// Helper to run call_batch_create_screens with a mock urlopen (no real network).
+function runCallBatchCreate({ apiUrl, projectId, responseMode = 'json' }) {
+  const pyCode = `
+import io, json, sys
+sys.path.insert(0, ${JSON.stringify(scriptsDir)})
+import upload_to_stitch as m
+
+captured = {}
+
+class FakeResp:
+  def __init__(self, body):
+    self._body = body
+  def getcode(self):
+    return 200
+  def read(self):
+    return self._body
+  def __enter__(self):
+    return self
+  def __exit__(self, *args):
+    return False
+
+def fake_urlopen(req, **kwargs):
+  captured["url"] = req.full_url
+  captured["body"] = req.data.decode("utf-8")
+  captured["api_key"] = req.get_header("X-goog-api-key")
+  if ${JSON.stringify(responseMode)} == "html":
+    return FakeResp(b"<html><body>gateway page \\xff\\xfe</body></html>")
+  return FakeResp(json.dumps({"screens": []}).encode("utf-8"))
+
+res = m.call_batch_create_screens(
+    api_url=${JSON.stringify(apiUrl)},
+    api_key="test-key",
+    project_id=${JSON.stringify(projectId)},
+    requests=[{"screen": {"title": "Test"}}],
+    create_screen_instances=True,
+    urlopen=fake_urlopen,
+)
+print("CAPTURED_JSON:" + json.dumps({"captured": captured, "result": res}))
+`;
+  return spawnSync('python3', ['-c', pyCode], { encoding: 'utf8', timeout: 10000 });
 }
 
 test('upload_to_stitch help displays --create-screen-instances flag', () => {
@@ -71,36 +67,21 @@ test('upload_to_stitch help displays --create-screen-instances flag', () => {
 });
 
 test('upload_to_stitch accepts --create-screen-instances and --no-create-screen-instances flags', () => {
-  const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-upload-'));
-  try {
-    const dummyFile = path.join(tmpDir, 'page.html');
-    writeFileSync(dummyFile, '<html><body>test</body></html>');
-
-    for (const flag of ['--create-screen-instances', '--no-create-screen-instances']) {
-      // Intentionally provide invalid API endpoint or dummy host so it attempts connection and doesn't crash in argparse
-      const res = spawnSync(
-        'python3',
-        [
-          script,
-          '--project-id',
-          'test-project',
-          '--file-path',
-          dummyFile,
-          '--api-key',
-          'test-key',
-          '--api-url',
-          'http://127.0.0.1:9', // unreachable port to fail at network step, not arg parsing
-          flag,
-        ],
-        { encoding: 'utf8', timeout: 5000 },
-      );
-
-      // Should NOT exit with code 2 (argparse error)
-      assert.notEqual(res.status, 2, `Failed with argparse error for flag ${flag}:\n${res.stderr}`);
-      assert.doesNotMatch(res.stderr, /unrecognized arguments/);
-    }
-  } finally {
-    rmSync(tmpDir, { recursive: true, force: true });
+  for (const [flag, expected] of [
+    ['--create-screen-instances', true],
+    ['--no-create-screen-instances', false],
+  ]) {
+    const pyCode = `
+import json, sys
+sys.path.insert(0, ${JSON.stringify(scriptsDir)})
+import upload_to_stitch as m
+sys.argv = ["upload_to_stitch.py", "--project-id", "test-project", "--file-path", "page.html", "--api-key", "test-key", ${JSON.stringify(flag)}]
+args = m.parse_args()
+print(json.dumps({"create_screen_instances": args.create_screen_instances}))
+`;
+    const res = spawnSync('python3', ['-c', pyCode], { encoding: 'utf8', timeout: 5000 });
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.equal(JSON.parse(res.stdout.trim()).create_screen_instances, expected);
   }
 });
 
@@ -123,43 +104,94 @@ test('upload_to_stitch rejects unsupported file extensions', () => {
   }
 });
 
-test('upload_to_stitch strips a leading projects/ prefix from --project-id', async () => {
+test('upload_to_stitch strips a leading projects/ prefix from --project-id', () => {
+  const res = runCallBatchCreate({
+    apiUrl: 'https://stitch.googleapis.com',
+    projectId: 'projects/12345',
+  });
+
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+  const line = res.stdout.split('\n').find((l) => l.startsWith('CAPTURED_JSON:'));
+  assert.ok(line, res.stdout);
+  const { captured } = JSON.parse(line.slice('CAPTURED_JSON:'.length));
+  assert.equal(captured.url, 'https://stitch.googleapis.com/v1/projects/12345/screens:batchCreate');
+  assert.equal(JSON.parse(captured.body).parent, 'projects/12345');
+  assert.equal(captured.api_key, 'test-key');
+});
+
+test('upload_to_stitch strips trailing /mcp from Stitch API URLs and allows sandbox hosts', () => {
+  for (const [inputUrl, expectedBase] of [
+    ['https://stitch.googleapis.com/mcp', 'https://stitch.googleapis.com'],
+    ['https://stitch.googleapis.com/mcp/', 'https://stitch.googleapis.com'],
+    ['https://staging-stitch.sandbox.googleapis.com/mcp', 'https://staging-stitch.sandbox.googleapis.com'],
+  ]) {
+    const res = runCallBatchCreate({
+      apiUrl: inputUrl,
+      projectId: '12345',
+    });
+    assert.equal(res.status, 0, `Failed for ${inputUrl}:\n${res.stdout}\n${res.stderr}`);
+    const line = res.stdout.split('\n').find((l) => l.startsWith('CAPTURED_JSON:'));
+    assert.ok(line, res.stdout);
+    const { captured } = JSON.parse(line.slice('CAPTURED_JSON:'.length));
+    assert.equal(captured.url, `${expectedBase}/v1/projects/12345/screens:batchCreate`);
+  }
+});
+
+test('upload_to_stitch rejects non-https, untrusted hosts, credentials, and unexpected paths in --api-url', () => {
   const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-upload-'));
-  const { server, port, captured } = await startCaptureServer('json');
   try {
     const dummyFile = path.join(tmpDir, 'page.html');
     writeFileSync(dummyFile, '<html><body>test</body></html>');
 
-    const res = await runUploadAsync({
-      projectId: 'projects/12345',
-      file: dummyFile,
-      apiUrl: `http://127.0.0.1:${port}`,
-    });
+    const cases = [
+      ['http://stitch.googleapis.com', /must use https:\/\//],
+      ['http://127.0.0.1:8080', /must use https:\/\//],
+      ['file:///etc/passwd', /must use https:\/\//],
+      ['https://evil.example.com', /not an allowed Stitch API host/],
+      ['https://stitch.googleapis.com.evil.example.com', /not an allowed Stitch API host/],
+      ['https://stitch.googleapis.com@evil.example.com', /must not contain credentials/],
+      ['https://stitch.googleapis.com/unexpected/path', /unexpected path/],
+      ['https://stitch.googleapis.com?foo=bar', /must not include query parameters/],
+    ];
 
-    assert.equal(res.status, 0, res.stdout + res.stderr);
-    assert.equal(captured().url, '/v1/projects/12345/screens:batchCreate');
-    assert.equal(JSON.parse(captured().body).parent, 'projects/12345');
+    for (const [badUrl, pattern] of cases) {
+      const res = runUpload({
+        projectId: 'test-project',
+        file: dummyFile,
+        apiUrl: badUrl,
+      });
+      assert.equal(res.status, 1, `Expected exit 1 for ${badUrl}`);
+      assert.match(res.stdout, pattern, `Unexpected output for ${badUrl}: ${res.stdout}`);
+      assert.doesNotMatch(res.stderr, /Traceback/);
+    }
   } finally {
-    server.close();
     rmSync(tmpDir, { recursive: true, force: true });
   }
 });
 
-test('upload_to_stitch rejects an empty project id after stripping the prefix', () => {
+test('upload_to_stitch rejects empty or traversal --project-id values', () => {
   const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-upload-'));
   try {
     const dummyFile = path.join(tmpDir, 'page.html');
     writeFileSync(dummyFile, '<html><body>test</body></html>');
 
-    const res = runUpload({
+    const emptyRes = runUpload({
       projectId: 'projects/',
       file: dummyFile,
-      apiUrl: 'http://127.0.0.1:9',
     });
+    assert.equal(emptyRes.status, 1);
+    assert.match(emptyRes.stdout, /Error: --project-id must not be empty/);
+    assert.doesNotMatch(emptyRes.stderr, /Traceback/);
 
-    assert.equal(res.status, 1);
-    assert.match(res.stdout, /Error: --project-id must not be empty/);
-    assert.doesNotMatch(res.stderr, /Traceback/);
+    for (const badId of ['../../other', '123/456', '..', '123?x=1']) {
+      const res = runUpload({
+        projectId: badId,
+        file: dummyFile,
+      });
+      assert.equal(res.status, 1, `Expected rejection for project-id ${badId}`);
+      assert.match(res.stdout, /Error: Invalid --project-id/);
+      assert.doesNotMatch(res.stderr, /Traceback/);
+    }
   } finally {
     rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -174,7 +206,6 @@ test('upload_to_stitch rejects a directory passed as --file-path', () => {
     const res = runUpload({
       projectId: 'test-project',
       file: dirAsFile,
-      apiUrl: 'http://127.0.0.1:9',
     });
 
     assert.equal(res.status, 1);
@@ -185,26 +216,16 @@ test('upload_to_stitch rejects a directory passed as --file-path', () => {
   }
 });
 
-test('upload_to_stitch handles a non-JSON 200 response cleanly', async () => {
-  const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-upload-'));
-  const { server, port } = await startCaptureServer('html');
-  try {
-    const dummyFile = path.join(tmpDir, 'page.html');
-    writeFileSync(dummyFile, '<html><body>test</body></html>');
+test('upload_to_stitch handles a non-JSON 200 response cleanly', () => {
+  const res = runCallBatchCreate({
+    apiUrl: 'https://stitch.googleapis.com',
+    projectId: 'test-project',
+    responseMode: 'html',
+  });
 
-    const res = await runUploadAsync({
-      projectId: 'test-project',
-      file: dummyFile,
-      apiUrl: `http://127.0.0.1:${port}`,
-    });
-
-    assert.equal(res.status, 1);
-    assert.match(res.stdout, /Error: Response was not valid JSON/);
-    assert.doesNotMatch(res.stderr, /Traceback/);
-  } finally {
-    server.close();
-    rmSync(tmpDir, { recursive: true, force: true });
-  }
+  assert.equal(res.status, 1);
+  assert.match(res.stdout, /Error: Response was not valid JSON/);
+  assert.doesNotMatch(res.stderr, /Traceback/);
 });
 
 // SSL_CERT_FILE must win over certifi: point it at a bundle with a single
