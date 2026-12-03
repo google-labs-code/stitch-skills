@@ -29,9 +29,14 @@ Stitch MCP tools:
 1. **Project lookup**: Use `list_projects` to find the target `projectId`.
 2. **Screen lookup**: Use `list_screens` for that `projectId` to find
    representative screens (e.g., "Home", "Main Dashboard").
-3. **Metadata fetch**: Call `get_screen` for the target screen to get
-   `screenshot.downloadUrl` and `htmlCode.downloadUrl`.
-4. **Asset download**: Use `read_url_content` to fetch the HTML code.
+3. **Metadata fetch**: Call `get_screen` with `name` set to the full resource
+   name (`projects/{projectId}/screens/{screenId}`) to retrieve `htmlCode.name`
+   and `screenshot.name` (when present).
+4. **Asset download**: Call the `download_file` MCP tool with `name` set to
+   `htmlCode.name` to retrieve the raw HTML (`html` field), and optionally with
+   `screenshot.name` for the base64-encoded screenshot (`image` field). Do
+   **not** fetch `downloadUrl` directly with `read_url_content`, `web_fetch`, or
+   `curl` (those URLs require credentials and return a JSON wrapper).
 
 ## 🧠 Synthesis from Description
 

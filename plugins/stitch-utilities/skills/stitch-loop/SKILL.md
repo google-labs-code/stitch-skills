@@ -93,9 +93,9 @@ Use the Stitch MCP tools to generate the page:
    - `deviceType`: `DESKTOP` (or as specified)
 4. **Retrieve assets**: Before downloading, check if `.stitch/designs/{page}.html` and `.stitch/designs/{page}.png` already exist:
    - **If files exist**: Ask the user whether to refresh the designs from the Stitch project or reuse the existing local files. Only re-download if the user confirms.
-   - **If files do not exist**: Proceed with download:
-     - `htmlCode.downloadUrl` — Download and save as `.stitch/designs/{page}.html`
-      - `screenshot.downloadUrl` — Append `=w{width}` to the URL before downloading, where `{width}` is the `width` value from the screen metadata (Google CDN serves low-res thumbnails by default). Save as `.stitch/designs/{page}.png`
+   - **If files do not exist**: Proceed with download using `[prefix]:download_file` (do **not** fetch `downloadUrl` directly with `curl`/`web_fetch` or append `=w{width}`):
+     - **HTML**: Call `[prefix]:download_file` with `name` set to `htmlCode.name` and write the returned `html` string to `.stitch/designs/{page}.html`
+     - **Screenshot**: If `screenshot.name` is present, call `[prefix]:download_file` with `name` set to `screenshot.name`, base64-decode the returned `image` field (already full resolution), and save as `.stitch/designs/{page}.png`
 
 ### Step 4: Integrate into Site
 

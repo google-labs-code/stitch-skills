@@ -138,11 +138,17 @@ user.
 
 #### 5. Download Design Assets
 
-After generation, download the HTML and screenshot urls from `outputComponents`
-to the `.stitch/designs` directory.
+After generation, download the screen assets from `outputComponents` to the
+`.stitch/designs` directory using the **`download_file`** MCP tool:
 
-- **Naming**: Use the screen ID or a descriptive slug for the filename.
-- **Tools**: Use `curl -o` via `run_command` or similar.
+- **HTML**: Call `download_file` with `name` set to the screen's `htmlCode.name`
+  (format: `projects/{projectId}/files/{fileId}`), and write the returned `html`
+  string to `.stitch/designs/<slug>.html`.
+- **Screenshot**: If `screenshot.name` is present, call `download_file` with
+  `name` set to `screenshot.name`, base64-decode the returned `image` field, and
+  save it to `.stitch/designs/<slug>.png`.
+- **Do NOT** fetch `downloadUrl` directly with `curl` or `web_fetch` — those
+  URLs require credentials and return a JSON wrapper rather than the raw file.
 - **Directory**: Ensure `.stitch/designs` exists.
 
 #### 6. Review and Refine
@@ -193,11 +199,12 @@ user.
 
 #### 5. Download Design Assets
 
-Download the HTML and screenshot urls from `outputComponents` to the
-`.stitch/designs` directory.
+Download the screen assets from `outputComponents` to the `.stitch/designs`
+directory using the **`download_file`** MCP tool (`htmlCode.name` → `html`, and
+`screenshot.name` → base64-decoded `image` if present). Do **not** fetch
+`downloadUrl` directly with `curl` or `web_fetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
-- **Tools**: Use `curl -o` via `run_command` or similar.
 - **Directory**: Ensure `.stitch/designs` exists.
 
 ---
@@ -206,8 +213,9 @@ Download the HTML and screenshot urls from `outputComponents` to the
 
 #### 1. Identify the Screen
 
-Use `list_screens` or `get_screen` to find the correct `projectId` and
-`screenId`.
+Use `list_screens` (with `projectId`) or `get_screen` (with
+`name: "projects/{projectId}/screens/{screenId}"`) to identify the target
+screen.
 
 #### 2. Formulate the Edit Prompt
 
@@ -238,12 +246,13 @@ user.
 
 #### 5. Download Design Assets
 
-After editing, download the updated HTML and screenshot urls from
-`outputComponents` to the `.stitch/designs` directory, overwriting previous
-versions to ensure the local files reflect the latest edits.
+After editing, download the updated screen assets from `outputComponents` to the
+`.stitch/designs` directory using the **`download_file`** MCP tool
+(`htmlCode.name` → `html`, and `screenshot.name` → base64-decoded `image` if
+present), overwriting previous versions so local files reflect the latest edits.
+Do **not** fetch `downloadUrl` directly with `curl` or `web_fetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
-- **Tools**: Use `curl -o` via `run_command` or similar.
 - **Directory**: Ensure `.stitch/designs` exists.
 
 #### 6. Update Project Metadata
@@ -267,8 +276,9 @@ or content variations of an existing screen.
 
 #### 1. Identify the Screen
 
-Use `list_screens` or `get_screen` to find the correct `projectId` and
-`screenId`.
+Use `list_screens` (with `projectId`) or `get_screen` (with
+`name: "projects/{projectId}/screens/{screenId}"`) to identify the target
+screen.
 
 #### 2. Configure Variant Options
 
@@ -301,11 +311,12 @@ user.
 
 #### 4. Download Design Assets
 
-Download the variant HTML and screenshot urls from `outputComponents` to the
-`.stitch/designs` directory.
+Download the variant assets from `outputComponents` to the `.stitch/designs`
+directory using the **`download_file`** MCP tool (`htmlCode.name` → `html`, and
+`screenshot.name` → base64-decoded `image` if present). Do **not** fetch
+`downloadUrl` directly with `curl` or `web_fetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
-- **Tools**: Use `curl -o` via `run_command` or similar.
 - **Directory**: Ensure `.stitch/designs` exists.
 
 --------------------------------------------------------------------------------

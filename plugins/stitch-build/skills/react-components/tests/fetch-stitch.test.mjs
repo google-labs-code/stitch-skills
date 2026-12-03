@@ -22,8 +22,10 @@ const downloadScripts = [
 ];
 
 // Create a stub `curl` binary that records argv and writes a dummy payload to -o.
-function createCurlStub(binDir, argsLogPath) {
+function createCurlStub(binDir, argsLogPath, payload = '<html>hello world</html>') {
   const stubPath = path.join(binDir, 'curl');
+  const payloadPath = path.join(binDir, 'curl-payload.bin');
+  writeFileSync(payloadPath, payload, 'utf8');
   const stub = `#!/bin/bash
 printf '%s\\n' "$@" > ${JSON.stringify(argsLogPath)}
 out=""
@@ -40,7 +42,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ -n "$out" ]; then
-  printf '<html>hello world</html>' > "$out"
+  cp ${JSON.stringify(payloadPath)} "$out"
 fi
 `;
   writeFileSync(stubPath, stub, 'utf8');
@@ -103,6 +105,89 @@ for (const { name, path: scriptPath } of downloadScripts) {
       assert.ok(redirIdx !== -1 && argv[redirIdx + 1] === '=https', `missing --proto-redir =https: ${argv}`);
       const sepIdx = argv.indexOf('--');
       assert.ok(sepIdx !== -1 && argv[sepIdx + 1] === url, `missing -- before URL: ${argv}`);
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name} fails fast on Stitch :download URLs without STITCH_API_KEY`, () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-fetch-noauth-'));
+    try {
+      const output = path.join(tmpDir, 'out.html');
+      const env = { ...process.env };
+      delete env.STITCH_API_KEY;
+      const url = 'https://stitch.googleapis.com/v1/projects/123/files/abc:download';
+      const res = spawnSync('bash', [scriptPath, url, output], { encoding: 'utf8', env });
+      assert.equal(res.status, 1);
+      assert.match(res.stdout, /download_file/);
+      assert.equal(existsSync(output), false);
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name} authenticates and unwraps Stitch :download HTML JSON`, () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-fetch-html-'));
+    try {
+      const argsLog = path.join(tmpDir, 'curl-args.txt');
+      createCurlStub(tmpDir, argsLog, JSON.stringify({ dataString: '<!DOCTYPE html><p>hi</p>' }));
+      const output = path.join(tmpDir, 'screen.html');
+      const url = 'https://stitch.googleapis.com/v1/projects/123/files/abc:download';
+      const res = spawnSync('bash', [scriptPath, url, output], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${tmpDir}:${process.env.PATH}`, STITCH_API_KEY: 'test-key-123' },
+      });
+      assert.equal(res.status, 0, res.stdout + res.stderr);
+      assert.equal(readFileSync(output, 'utf8'), '<!DOCTYPE html><p>hi</p>');
+      const argv = readFileSync(argsLog, 'utf8').trim().split('\n');
+      assert.ok(argv.includes('X-Goog-Api-Key: test-key-123'), `missing API key header: ${argv}`);
+      assert.equal(argv.includes('-L'), false, `must not follow redirects when sending API key: ${argv}`);
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name} authenticates and base64-decodes Stitch :download image JSON`, () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-fetch-img-'));
+    try {
+      const argsLog = path.join(tmpDir, 'curl-args.txt');
+      const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      createCurlStub(
+        tmpDir,
+        argsLog,
+        JSON.stringify({
+          dataString: pngBytes.toString('base64'),
+          imageMetadata: { width: 1280, height: 800, mimeType: 'image/png' },
+        }),
+      );
+      const output = path.join(tmpDir, 'screen.png');
+      const url = 'https://stitch.googleapis.com/v1/projects/123/files/img1:download';
+      const res = spawnSync('bash', [scriptPath, url, output], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${tmpDir}:${process.env.PATH}`, STITCH_API_KEY: 'test-key-123' },
+      });
+      assert.equal(res.status, 0, res.stdout + res.stderr);
+      assert.deepEqual(readFileSync(output), pngBytes);
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name} never sends STITCH_API_KEY to non-Stitch URLs`, () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-fetch-noleak-'));
+    try {
+      const argsLog = path.join(tmpDir, 'curl-args.txt');
+      createCurlStub(tmpDir, argsLog, '<html>plain</html>');
+      const output = path.join(tmpDir, 'plain.html');
+      const url = 'https://example.com/v1/projects/123/files/abc:download';
+      const res = spawnSync('bash', [scriptPath, url, output], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${tmpDir}:${process.env.PATH}`, STITCH_API_KEY: 'secret-key' },
+      });
+      assert.equal(res.status, 0, res.stdout + res.stderr);
+      const argv = readFileSync(argsLog, 'utf8');
+      assert.equal(argv.includes('secret-key'), false, `API key leaked to non-Stitch host: ${argv}`);
+      assert.equal(readFileSync(output, 'utf8'), '<html>plain</html>');
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }

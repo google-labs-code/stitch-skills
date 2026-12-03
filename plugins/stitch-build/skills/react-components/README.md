@@ -29,7 +29,7 @@ skills/react-components/
 
 When activated, the agent follows a high-fidelity engineering pipeline:
 
-1. **Retrieval**: Uses a system-level `curl` script to bypass TLS/SNI issues on Google Cloud Storage.
+1. **Retrieval**: Uses the Stitch MCP `download_file` tool (with an authenticated `scripts/fetch-stitch.sh` fallback) to fetch screen HTML and full-resolution screenshots.
 2. **Mapping**: Cross-references Stitch metadata with the local `style-guide.json` to ensure token consistency.
 3. **Generation**: Scaffolds components using a strict Atomic Design pattern.
 4. **Validation**: Runs an automated AST check using `@swc/core` to prevent hardcoded hex values or missing interfaces.
