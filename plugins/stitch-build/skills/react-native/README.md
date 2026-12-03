@@ -29,7 +29,7 @@ skills/react-native/
 
 When activated, the agent follows a design-to-native pipeline:
 
-1. **Retrieval**: Uses a system-level `curl` script to download Stitch HTML and screenshots from Google Cloud Storage.
+1. **Retrieval**: Uses the Stitch MCP `download_file` tool (with an authenticated `scripts/fetch-stitch.sh` fallback) to fetch Stitch HTML and full-resolution screenshots.
 2. **Mapping**: Translates HTML elements to React Native primitives (`View`, `Text`, `Pressable`, `Image`, etc.) and converts CSS/Tailwind to `StyleSheet.create()` calls.
 3. **Generation**: Scaffolds components using Atomic Design (atoms, molecules, organisms).
 4. **Validation**: Runs an automated AST check to catch missing Props interfaces or hardcoded style values.

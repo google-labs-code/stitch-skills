@@ -52,16 +52,16 @@ Run `list_tools` to identify available MCP servers and their prefixes:
 
 3. **Screen metadata fetch**:
    For each screen:
-   - Call `[stitch_prefix]:get_screen` with `projectId` and `screenId`
+   - Call `[stitch_prefix]:get_screen` with `name` set to the full resource name (`projects/{projectId}/screens/{screenId}`) — do **not** pass separate `projectId` and `screenId` parameters
    - Retrieve:
-     - `screenshot.downloadUrl` — Visual asset for the video
-     - `htmlCode.downloadUrl` — Optional: for extracting text/content
+     - `screenshot.name` — File resource name for downloading the visual asset (when present)
+     - `htmlCode.name` — Optional: file resource name for extracting text/content
      - `width`, `height` — Screen dimensions for proper scaling
      - Screen title and description for text overlays
 
 4. **Asset download**:
-   - Use `web_fetch` or `Bash` with `curl` to download screenshots
-   - Save to a staging directory: `assets/screens/{screen-name}.png`
+   - Call `[stitch_prefix]:download_file` with `name` set to `screenshot.name`, base64-decode the returned `image` field (already full resolution), and save to `assets/screens/{screen-name}.png`
+   - Do **not** fetch `downloadUrl` directly with `web_fetch` or unauthenticated `curl` (those URLs require credentials and return a JSON wrapper)
    - Organize assets in order of the intended walkthrough flow
 
 ### Step 3: Set Up Remotion Project
@@ -271,7 +271,7 @@ Add narration to the walkthrough:
 
 Extract text from Stitch HTML code for automatic annotations:
 
-1. Download `htmlCode.downloadUrl` for each screen
+1. Call `[stitch_prefix]:download_file` with `htmlCode.name` for each screen to retrieve its `html` content
 2. Parse HTML to extract key text elements (headings, buttons, labels)
 3. Generate automatic callouts for important UI elements
 4. Add to composition as timed text overlays
@@ -342,7 +342,7 @@ Show step-by-step user journey:
 
 | Issue | Solution |
 |-------|----------|
-| **Blurry screenshots** | Ensure downloaded images are at full resolution; check `screenshot.downloadUrl` quality settings |
+| **Blurry screenshots** | Use `[stitch_prefix]:download_file` with `screenshot.name` to retrieve full-resolution PNGs (do not fetch thumbnail URLs) |
 | **Misaligned text** | Verify screen dimensions match composition size; adjust text positioning based on actual screen size |
 | **Choppy animations** | Increase frame rate to 60fps; use proper spring configurations with appropriate damping |
 | **Remotion build fails** | Check Node version compatibility; ensure all dependencies are installed; review Remotion docs |

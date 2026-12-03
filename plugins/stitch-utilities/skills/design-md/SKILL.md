@@ -42,17 +42,17 @@ To analyze a Stitch project, you must retrieve screen metadata and design assets
    - Review screen titles to identify the target screen (e.g., "Home", "Landing Page")
    - Extract the Screen ID from the screen's `name` field
 
-4. **Metadata fetch**: 
-   - Call `[prefix]:get_screen` with both `projectId` and `screenId` (both as numeric IDs only)
+4. **Metadata fetch**:
+   - Call `[prefix]:get_screen` with `name` set to the screen's full resource name (`projects/{projectId}/screens/{screenId}`) — do **not** pass separate `projectId` and `screenId` parameters
    - This returns the complete screen object including:
-     - `screenshot.downloadUrl` - Visual reference of the design
-     - `htmlCode.downloadUrl` - Full HTML/CSS source code
+     - `htmlCode.name` - File resource name for downloading the HTML/CSS source code (`projects/{projectId}/files/{fileId}`)
+     - `screenshot.name` - File resource name for downloading the screenshot visual reference (when present)
      - `width`, `height`, `deviceType` - Screen dimensions and target platform
-     - Project metadata including `designTheme` with color and style information
 
 5. **Asset download**:
-   - Use `web_fetch` or `read_url_content` to download the HTML code from `htmlCode.downloadUrl`
-   - Optionally download the screenshot from `screenshot.downloadUrl` for visual reference
+   - Call `[prefix]:download_file` with `name` set to `htmlCode.name` to retrieve the raw HTML (in the `html` response field)
+   - Optionally, if `screenshot.name` is present, call `[prefix]:download_file` with `name` set to `screenshot.name` to retrieve the base64-encoded screenshot (in the `image` response field) for visual reference
+   - Do **not** fetch `downloadUrl` directly with `web_fetch`, `read_url_content`, or `curl` (those URLs require credentials and return a JSON wrapper rather than raw HTML/PNG)
    - Parse the HTML to extract Tailwind classes, custom CSS, and component patterns
 
 6. **Project metadata extraction**:
