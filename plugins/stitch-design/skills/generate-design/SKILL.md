@@ -31,8 +31,9 @@ user's prompt.
 
 ### 1. Analyze Context
 
-- **Project**: Use `list_projects` to find the correct `projectId`. If no
-  suitable project exists, create one using `create_project`.
+- **Project**: Use `list_projects` to find the correct `projectId` (its `name`
+  is `projects/{projectId}` — strip the prefix for the `projectId` argument).
+  If no suitable project exists, create one using `create_project`.
 - **Design System**: Check if a design system exists for the project via
   `list_design_systems`. If one exists, design tokens (colors, fonts, roundness)
   are already applied at the project level — do NOT include any color, font, or
@@ -213,8 +214,9 @@ directory using the **`download_file`** MCP tool (`htmlCode.name` → `html`, an
 
 #### 1. Identify the Screen
 
-Use `list_screens` (with `projectId`) or `get_screen` (with
-`name: "projects/{projectId}/screens/{screenId}"`) to identify the target
+Use `list_screens` (with `projectId` set to the **bare numeric ID**, not
+`projects/{projectId}` — the server rejects the prefixed form) or `get_screen`
+(with `name: "projects/{projectId}/screens/{screenId}"`) to identify the target
 screen.
 
 #### 2. Formulate the Edit Prompt
@@ -276,8 +278,9 @@ or content variations of an existing screen.
 
 #### 1. Identify the Screen
 
-Use `list_screens` (with `projectId`) or `get_screen` (with
-`name: "projects/{projectId}/screens/{screenId}"`) to identify the target
+Use `list_screens` (with `projectId` set to the **bare numeric ID**, not
+`projects/{projectId}` — the server rejects the prefixed form) or `get_screen`
+(with `name: "projects/{projectId}/screens/{screenId}"`) to identify the target
 screen.
 
 #### 2. Configure Variant Options

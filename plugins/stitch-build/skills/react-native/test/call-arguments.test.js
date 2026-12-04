@@ -84,6 +84,18 @@ for (const [name, source] of [
     'export const Card = ({ items }: CardProps) => <View style={[styles.card, styles.row]}>{items.map((item) => <Text key={item}>{item}</Text>)}</View>;',
   ],
   [
+    'a hex-looking brand constant',
+    'const brand = "#B48CF2";\nexport const Card = () => <View />;',
+  ],
+  [
+    'a hex-looking testID',
+    'export const Card = () => <View testID="user#12345" />;',
+  ],
+  [
+    'a hex-looking default prop',
+    'export const Card = ({ tint = "#abcdef" }: CardProps) => <View />;',
+  ],
+  [
     'native components in a memo wrapper',
     'export const Card = React.memo(({ items }: CardProps) => <Text>{items.length}</Text>);',
   ],

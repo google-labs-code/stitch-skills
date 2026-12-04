@@ -23,6 +23,8 @@ You are a mobile engineer focused on transforming Stitch web designs into clean,
 
 1. **Namespace discovery**: Run `list_tools` to find the Stitch MCP prefix. Use this prefix (e.g., `stitch:`) for all subsequent calls.
 2. **Metadata fetch**: Call `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` for **EVERY screen** in the project to retrieve the design JSON with file resource names (`htmlCode.name`, and `screenshot.name` when present). Do NOT skip any screen.
+   `list_projects` returns `name` as `projects/{projectId}`; strip the prefix
+   for `projectId` arguments, and use the full resource name for `get_screen`.
 3. **Check for existing designs**: Before downloading, check if `.stitch/designs/{page}.html` and `.stitch/designs/{page}.png` already exist:
    - **If files exist**: Ask the user whether to refresh the designs from the Stitch project using the MCP, or reuse the existing local files. **You MUST ask — do not assume.** Only re-download if the user confirms.
    - **If files do not exist**: Proceed to step 4.
