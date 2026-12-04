@@ -27,7 +27,8 @@ To analyze a Stitch project, you must retrieve metadata and assets using the
 Stitch MCP tools:
 
 1. **Project lookup**: Use `list_projects` to find the target `projectId`.
-2. **Screen lookup**: Use `list_screens` for that `projectId` to find
+2. **Screen lookup**: Use `list_screens` with that `projectId` as the **bare
+   numeric ID** (the `projects/{projectId}` form is rejected) to find
    representative screens (e.g., "Home", "Main Dashboard").
 3. **Metadata fetch**: Call `get_screen` with `name` set to the full resource
    name (`projects/{projectId}/screens/{screenId}`) to retrieve `htmlCode.name`

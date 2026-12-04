@@ -23,6 +23,8 @@ You are a frontend engineer building **data-dense dashboards** from Stitch scree
 
 1. **Discover MCP prefix** — run `list_tools`, note the Stitch prefix (e.g. `stitch:`).
 2. **Fetch screen** — `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}`.
+   `list_projects` returns `name` as `projects/{projectId}`; strip the prefix
+   for `projectId` arguments, and use the full resource name for `get_screen`.
 3. **Download assets** — call `[prefix]:download_file` with `htmlCode.name` (and `screenshot.name` when present, base64-decoding `image`) to persist HTML/PNG under `.stitch/designs/{screen}.html` and `.png`. Do **not** fetch `downloadUrl` directly with `curl` or `web_fetch`.
 4. **Read DESIGN.md** — map `colors.*`, `typography.*`, `spacing.*` to CSS variables in `src/index.css`.
 5. **Generate components** — split into `src/components/`, `src/pages/`, `src/hooks/`.

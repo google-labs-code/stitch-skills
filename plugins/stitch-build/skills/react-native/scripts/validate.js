@@ -20,6 +20,43 @@ import path from 'node:path';
 
 const HEX_COLOR_REGEX = /#[0-9A-Fa-f]{3,8}\b/;
 const RGBA_COLOR_REGEX = /^rgba?\(\s*\d/;
+// Style property names in a StyleSheet object. Only values under these keys are
+// colour values; a hex string anywhere else (a testID, a brand constant, a
+// default prop) is not a hardcoded colour.
+const STYLE_COLOR_KEYS = new Set([
+  'color',
+  'backgroundColor',
+  'borderColor',
+  'borderTopColor',
+  'borderRightColor',
+  'borderBottomColor',
+  'borderLeftColor',
+  'borderStartColor',
+  'borderEndColor',
+  'shadowColor',
+  'textShadowColor',
+  'textDecorationColor',
+  'tintColor',
+  'overlayColor',
+  'underlineColorAndroid',
+  'separatorColor',
+  'placeholderTextColor',
+  'selectionColor',
+  'rippleColor',
+]);
+
+// True when a string/template node is used as a colour value: the value of a
+// style property (`{ color: "#fff" }`), a template literal building a colour
+// factory, or the argument of `rgb()` / `rgba()`.
+const isColorValueContext = (parent, key) => {
+  if (parent?.type === 'KeyValueProperty' && parent.key?.type === 'Identifier' && STYLE_COLOR_KEYS.has(parent.key.value)) {
+    return key === 'value';
+  }
+  if (parent?.type === 'TemplateLiteral') return true;
+  if (parent?.type === 'CallExpression') return key === 'expression';
+  return false;
+};
+
 // Standard HTML and SVG host elements have no React Native implementation.
 // Unknown names can belong to a custom native view manager and are left alone.
 const WEB_ELEMENTS = new Set(`
@@ -57,10 +94,10 @@ async function validateComponent(filePath) {
 
     console.log("Scanning AST...");
 
-    const walk = (node, parent) => {
+    const walk = (node, parent, key) => {
       if (!node || typeof node !== 'object') return;
       if (Array.isArray(node)) {
-        for (const item of node) walk(item, parent);
+        for (const item of node) walk(item, parent, key);
         return;
       }
 
@@ -73,9 +110,11 @@ async function validateComponent(filePath) {
 
       // Check for hardcoded colors in string and template literals. Template
       // literals keep their text in TemplateElement nodes, not StringLiteral.
+      // Only flag strings that are used as colour values; a hex-looking string
+      // in a testID, a brand constant, or a default prop is not a hardcode.
       const text = node.type === 'StringLiteral' ? node.value
         : node.type === 'TemplateElement' ? (node.cooked ?? node.raw) : null;
-      if (typeof text === 'string') {
+      if (typeof text === 'string' && isColorValueContext(parent, key)) {
         if (HEX_COLOR_REGEX.test(text)) colorIssues.push(text);
         if (RGBA_COLOR_REGEX.test(text)) colorIssues.push(text);
       }
@@ -93,7 +132,7 @@ async function validateComponent(filePath) {
       // and class method bodies in a `function` object, all without a `type`.
       for (const key in node) {
         if (key === 'span') continue;
-        if (node[key] && typeof node[key] === 'object') walk(node[key], node);
+        if (node[key] && typeof node[key] === 'object') walk(node[key], node, key);
       }
     };
     walk(ast, null);
