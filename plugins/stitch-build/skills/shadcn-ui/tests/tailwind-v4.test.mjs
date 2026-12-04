@@ -11,6 +11,7 @@ const verifier = fileURLToPath(new URL('../scripts/verify-setup.sh', import.meta
 function fixture({
   legacy = false,
   legacyConfig = 'tailwind.config.js',
+  configuredPath = legacy ? legacyConfig : '',
   cssPath = 'src/index.css',
   css,
   utilsPath = 'src/lib/utils.ts',
@@ -19,7 +20,7 @@ function fixture({
 } = {}) {
   const directory = mkdtempSync(path.join(os.tmpdir(), 'stitch-tailwind-'));
   const write = (name, contents) => { mkdirSync(path.dirname(path.join(directory, name)), { recursive: true }); writeFileSync(path.join(directory, name), contents); };
-  write('components.json', JSON.stringify({ tailwind: { config: legacy ? legacyConfig : '', css: cssPath, cssVariables: true } }));
+  write('components.json', JSON.stringify({ tailwind: { config: configuredPath, css: cssPath, cssVariables: true } }));
   write('package.json', JSON.stringify({ dependencies: { react: '^19.0.0', tailwindcss: legacy ? '^3.4.0' : '^4.0.0' } }));
   write(cssPath, css ?? (legacy ? '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n:root { --primary: red; }' : '@import "tailwindcss";\n@theme { --color-primary: red; }'));
   write(utilsPath, utilsCode);
@@ -46,6 +47,23 @@ test('keeps supporting Tailwind v3 configuration and directives', () => {
   const result = fixture({ legacy: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.doesNotMatch(result.stdout, /Tailwind directives missing|Global CSS file not found/);
+});
+
+test('uses the Tailwind v3 config path from components.json', () => {
+  const result = fixture({ legacy: true, legacyConfig: 'config/tailwind.config.js' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Tailwind config found/);
+});
+
+test('does not substitute a root config for a missing configured path', () => {
+  const result = fixture({ legacy: true, configuredPath: 'config/missing.js' });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+});
+
+test('still discovers a root config when no config path is specified', () => {
+  const result = fixture({ legacy: true, configuredPath: '' });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Tailwind config found/);
 });
 
 for (const legacyConfig of ['tailwind.config.cjs', 'tailwind.config.mjs']) {
