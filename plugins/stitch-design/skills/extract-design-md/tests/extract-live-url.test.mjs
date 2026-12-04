@@ -85,6 +85,16 @@ test('normalizeColor composites partial alpha over the backdrop', () => {
   assert.equal(colorSchemeForBackground(normalizeColor('rgba(0, 0, 0, 0.01)')), 'light');
 });
 
+test('normalizeColor composites four- and eight-digit hex alpha colors', () => {
+  assert.equal(normalizeColor('#0008'), '#777777');
+  assert.equal(normalizeColor('#00000080'), '#7f7f7f');
+  assert.equal(normalizeColor('#f008', '#000000'), '#880000');
+  assert.equal(normalizeColor('#112233ff'), '#112233');
+  assert.equal(normalizeColor('#abcd'), '#b5c4d3');
+  assert.equal(normalizeColor('#0000'), null);
+  assert.deepEqual(filterCustomProperties({ '--overlay': '#0008' }), { '--overlay': '#777777' });
+});
+
 test('launchBrowser only falls back to --no-sandbox for sandbox failures', async () => {
   const calls = [];
   const flaky = async (args) => {

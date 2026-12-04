@@ -101,10 +101,12 @@ function parseColor(value) {
   const v = value.trim().toLowerCase();
   if (v === 'transparent') return null;
 
-  const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/);
+  const hex = v.match(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/);
   if (hex) {
-    const h = hex[1].length === 3 ? [...hex[1]].map((c) => c + c).join('') : hex[1];
-    return { hex: `#${h}`, alpha: 1 };
+    const h = hex[1].length <= 4 ? [...hex[1]].map((c) => c + c).join('') : hex[1];
+    const hasAlpha = h.length === 8;
+    const alpha = hasAlpha ? parseInt(h.slice(6), 16) / 255 : 1;
+    return alpha > 0 ? { hex: `#${h.slice(0, 6)}`, alpha } : null;
   }
 
   const fn = v.match(/^(rgba?|oklch|oklab|color)\(([^)]*)\)$/);
