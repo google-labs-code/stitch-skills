@@ -27,7 +27,7 @@ Follow these steps to convert your existing code.
 ### Prerequisites
 
 - A running local dev server (e.g. `npm run dev`, `ng serve`) OR a built web application directory containing `index.html` and assets.
-- Target Stitch `projectId` (use `project_list` if unknown).
+- Target Stitch `projectId` (use `project_list` on `/mcp/v2`, or `list_projects` on `/mcp/v1`, if unknown). On `/mcp/v2`, if the target is a legacy (non-`DESIGN_V2`) project and `file_save`/`canvas_add` rejects it, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas, or create/select a Canvas project.
 
 ### Steps
 
@@ -61,8 +61,10 @@ structure.
 Delegate to the `manage-design-system` skill to upload `DESIGN.md` and register
 the design system in Stitch. Read
 [skills/manage-design-system/SKILL.md](../manage-design-system/SKILL.md) for
-the full workflow (`file_save` + `canvas_add` with
-`source_type: "DESIGN_SYSTEM"`).
+the full workflow (on `/mcp/v2`, `file_save` + `canvas_add` with
+`source_type: "DESIGN_SYSTEM"`; on `/mcp/v1`, upload script with
+`--generated-by 'stitch::code-to-design'` +
+`create_design_system_from_design_md`).
 
 #### 5. Upload HTML to Stitch
 
@@ -70,12 +72,12 @@ Delegate to the `upload-to-stitch` skill to upload the extracted HTML file.
 Read [skills/upload-to-stitch/SKILL.md](../upload-to-stitch/SKILL.md) for
 detailed instructions:
 
-- **Direct MCP (preferred for text HTML under token limits):** Save the HTML
+- **V2 (`/mcp/v2`, preferred for text HTML under token limits):** Save the HTML
   with `file_save` (e.g., `path: "screens/<slug>/index.html"`,
   `mime_type: "text/html"`) and place it on the canvas with `canvas_add`
   (`source_uri`, `title` set to the route path such as `'/dashboard'`,
   `source_type: "SCREEN"`, and `device_type: "DESKTOP"` or `"MOBILE"`).
-- **Large HTML files (above token limits):** Use `upload-to-stitch`'s
+- **Large HTML files or V1 (`/mcp/v1`):** Use `upload-to-stitch`'s
   Python script with `--file-path`, `--project-id`, `--api-key`,
   `--generated-by 'stitch::extract-static-html'`, and `--title` set to the
   **route path** of the page (e.g., `'/dashboard'`, `'/settings/profile'`,
