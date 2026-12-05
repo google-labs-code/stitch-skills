@@ -108,7 +108,7 @@ You are a frontend engineer focused on transforming designs into clean React cod
 - ❌ Declaring task "done" without verifying code compiles.
 
 ## Troubleshooting
-* **Fetch errors**: Use the Stitch MCP `download_file` tool with `htmlCode.name` / `screenshot.name` rather than fetching `downloadUrl` directly (if using `scripts/fetch-stitch.sh` as a fallback on a Stitch `:download` URL, ensure `STITCH_API_KEY` is set and the URL is quoted without `=w{width}`).
+* **Fetch errors**: Use the Stitch MCP `file_get` tool (V2) or `download_file` tool (V1 fallback) rather than fetching `downloadUrl` directly (if using `scripts/fetch-stitch.sh` as a fallback on a Stitch `:download` URL, ensure `STITCH_API_KEY` is set and the URL is quoted without `=w{width}`).
 * **Validation errors**: Review the AST report and fix any missing interfaces or hardcoded styles. The most common failure is a missing `Props` interface — every component (including pages) needs one.
 * **Dead navigation links**: Stitch HTML uses `href="#"` placeholders everywhere. Every `<a href="#">` must be converted to a `<Link to="/route">` with a real route. Verify all nav items are clickable and lead to the correct page.
 * **Stale style-guide.json**: If colors or fonts look wrong, the `style-guide.json` likely has tokens from a different project. Re-extract from the current HTML `<head>`.

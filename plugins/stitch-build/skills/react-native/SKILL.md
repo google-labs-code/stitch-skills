@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
 - ❌ Declaring task "done" without verifying code compiles.
 
 ## Troubleshooting
-* **Fetch errors**: Use the Stitch MCP `download_file` tool with `htmlCode.name` / `screenshot.name` rather than fetching `downloadUrl` directly (if using `scripts/fetch-stitch.sh` as a fallback on a Stitch `:download` URL, ensure `STITCH_API_KEY` is set and the URL is quoted without `=w{width}`).
+* **Fetch errors**: Use the Stitch MCP `file_get` tool (V2) or `download_file` tool (V1 fallback) rather than fetching `downloadUrl` directly (if using `scripts/fetch-stitch.sh` as a fallback on a Stitch `:download` URL, ensure `STITCH_API_KEY` is set and the URL is quoted without `=w{width}`).
 * **Validation errors**: Review the AST report and fix any missing interfaces or hardcoded styles. The most common failures are missing an **exported** `Props` interface or leaving raw hex colors in `StyleSheet.create()`.
 * **Text outside Text component**: React Native crashes if raw strings appear outside `<Text>`. Verify all text nodes are wrapped.
 * **Image sizing**: Unlike web `<img>`, React Native `Image` has no intrinsic size. Always specify `width` and `height` in styles or use `aspectRatio`.
