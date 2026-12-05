@@ -20,26 +20,30 @@ You are a frontend engineer focused on transforming designs into clean React cod
 
 ## Phase 1: Retrieval and networking
 
-> **GATE: Phase 1 is complete ONLY when all screens have been downloaded via `[prefix]:download_file` AND visually audited (when screenshots are available). Reading local files directly without going through this phase is PROHIBITED.**
+> **GATE: Phase 1 is complete ONLY when all screens have been fetched via Stitch MCP (`[prefix]:file_get` on `/mcp/v2`, or `[prefix]:download_file` on `/mcp/v1`) AND visually audited (when screenshots are available). Reading local files directly without going through this phase is PROHIBITED.**
 
-1. **Namespace discovery**: Run `list_tools` to find the Stitch MCP prefix. Use this prefix (e.g., `stitch:`) for all subsequent calls.
-2. **Metadata fetch**: Call `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` for **EVERY screen** in the project to retrieve the design JSON with file resource names (`htmlCode.name`, and `screenshot.name` when present). Do NOT skip any screen.
+1. **Namespace & version discovery**: Run `list_tools` to find the Stitch MCP prefix (e.g., `stitch:`) and check whether the server exposes **V2** tools (`canvas_list`, `file_get`, `project_get`) or **V1** tools (`list_screens`, `get_screen`, `download_file`, `get_project`).
+2. **Metadata fetch**:
+   - **V2 (`/mcp/v2`, default):** Call `[prefix]:canvas_list` with `{"project_id": "<projectId>"}` to list all canvas nodes (screens, `DESIGN.md`, images) with their `sourceUri`, dimensions, and `(x, y)` coordinates.
+   - **V1 (`/mcp/v1` fallback):** Call `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` for **EVERY screen** in the project to retrieve `htmlCode.name` and `screenshot.name` (when present). Do NOT skip any screen.
 3. **Check for existing designs**: Before downloading, check if `.stitch/designs/{page}.html` and `.stitch/designs/{page}.png` already exist:
-   - **If files exist**: Ask the user whether to refresh the designs from the Stitch project using the MCP, or reuse the existing local files. **You MUST ask — do not assume.**  Only re-download if the user confirms.
+   - **If files exist**: Ask the user whether to refresh the designs from the Stitch project using the MCP, or reuse the existing local files. **You MUST ask — do not assume.** Only re-download if the user confirms.
    - **If files do not exist**: Proceed to step 4.
-4. **Authenticated asset download**: Use the Stitch MCP `[prefix]:download_file` tool (do **not** fetch `downloadUrl` with unauthenticated `curl`/`web_fetch` or append `=w{width}` — those URLs require credentials and return a JSON wrapper):
-   - **HTML**: Call `[prefix]:download_file` with `{"name": "<htmlCode.name>"}` and write the returned `html` string to `.stitch/designs/{page}.html`.
-   - **Screenshot**: If `screenshot.name` is present, call `[prefix]:download_file` with `{"name": "<screenshot.name>"}`, base64-decode the returned `image` field (already full resolution), and save it to `.stitch/designs/{page}.png`.
+4. **Authenticated asset download**:
+   - **V2 (`/mcp/v2`, default):** Call `[prefix]:file_get` with `{"project_id": "<projectId>", "paths": ["<node1.sourceUri>", ...]}` (1–50 files per batch) and write each text entry's `content` to `.stitch/designs/{page}.html` (and any binary image `data` base64-decoded to `.stitch/designs/{page}.png`).
+   - **V1 (`/mcp/v1` fallback):** Use `[prefix]:download_file` (do **not** fetch `downloadUrl` with unauthenticated `curl`/`web_fetch` or append `=w{width}`):
+     - **HTML**: Call `[prefix]:download_file` with `{"name": "<htmlCode.name>"}` and write the returned `html` string to `.stitch/designs/{page}.html`.
+     - **Screenshot**: If `screenshot.name` is present, call `[prefix]:download_file` with `{"name": "<screenshot.name>"}`, base64-decode `image`, and save it to `.stitch/designs/{page}.png`.
    - *(Optional script fallback)*: If downloading via shell with an API key, `STITCH_API_KEY=... bash scripts/fetch-stitch.sh "[htmlCode.downloadUrl]" ".stitch/designs/{page}.html"` sends `X-Goog-Api-Key` and unwraps the JSON payload.
 5. **Visual audit**: Review each downloaded screenshot (`.stitch/designs/{page}.png`, when present) to confirm design intent and layout details. **You MUST view each available screenshot** — do not proceed based on assumptions about the design.
-6. **Project metadata tracking**: Retrieve project configuration using `[prefix]:get_project` and save it to `.stitch/metadata.json` (inside the app folder, and mirrored in the workspace root). Ensure it has:
+6. **Project metadata tracking**: Retrieve project configuration using `[prefix]:project_get` (V1: `[prefix]:get_project`) and save it to `.stitch/metadata.json` (inside the app folder, and mirrored in the workspace root). Ensure it has:
    - `projectId`, `title`, `deviceType`
    - A `Last Sync Time` field matching the current sync ISO execution time
-   - A `screens` map detailing each screen's ID, label, sourceScreen reference, dimensions, and canvasPosition.
+   - A `screens` map detailing each screen's ID, label, `sourceUri` / `sourceScreen` reference, dimensions, and canvas position.
 
 ### Anti-patterns for Phase 1
-- ❌ Reading `.stitch/designs/*.html` directly without calling MCP `get_screen` first.
-- ❌ Fetching `downloadUrl` directly with unauthenticated `curl`/`web_fetch` (or appending `=w{width}`) instead of calling `[prefix]:download_file`.
+- ❌ Reading `.stitch/designs/*.html` directly without calling MCP `canvas_list` / `get_screen` first.
+- ❌ Fetching `downloadUrl` directly with unauthenticated `curl`/`web_fetch` (or appending `=w{width}`) instead of calling `[prefix]:file_get` (V2) or `[prefix]:download_file` (V1).
 - ❌ Not asking the user when existing files are found.
 - ❌ Skipping the visual audit of `.png` screenshots.
 - ❌ Failing to generate or update `.stitch/metadata.json` and its `Last Sync Time` field upon syncing.
