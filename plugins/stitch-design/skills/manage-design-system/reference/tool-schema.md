@@ -4,7 +4,67 @@ Use these examples to format your Stitch MCP design system tool calls correctly.
 
 ---
 
-## Upload `DESIGN.md` (via `upload_to_stitch.py` script)
+## V2 (`/mcp/v2`) Tool Schemas
+
+### `file_save`
+
+Saves or updates `DESIGN.md` in the Stitch project filesystem as plain UTF-8 text.
+
+```json
+{
+  "project_id": "4044680601076201931",
+  "files": [
+    {
+      "path": "DESIGN.md",
+      "content": "# Design System: My App\n...",
+      "mime_type": "text/markdown"
+    }
+  ]
+}
+```
+
+### `canvas_add`
+
+Places `DESIGN.md` on the 2D canvas as a `DESIGN_SYSTEM` node. Call this only the first time; subsequent `file_save` calls to `"DESIGN.md"` update the canvas node automatically.
+
+```json
+{
+  "project_id": "4044680601076201931",
+  "source_uri": "DESIGN.md",
+  "source_type": "DESIGN_SYSTEM",
+  "title": "Design System"
+}
+```
+
+### `file_get`
+
+Reads `DESIGN.md` and/or screen HTML files in a single batch.
+
+```json
+{
+  "project_id": "4044680601076201931",
+  "paths": ["DESIGN.md", "screens/home/index.html"]
+}
+```
+
+### `conversation_send_message`
+
+Applies `DESIGN.md` to one or more screens via the hosted Stitch design agent. Pass the target screen canvas node ID(s) in `canvas_node_ids` and attach `DESIGN.md` via `context_paths`.
+
+```json
+{
+  "project_id": "4044680601076201931",
+  "canvas_node_ids": ["98b50e2ddc9943efb387052637738f61"],
+  "context_paths": ["DESIGN.md"],
+  "text": "Apply the attached DESIGN.md design system consistently to the selected screen(s)."
+}
+```
+
+---
+
+## V1 (`/mcp/v1`) Tool Schemas
+
+### Upload `DESIGN.md` (via `upload_to_stitch.py` script)
 
 Uploads a `DESIGN.md` file to a project via the `BatchCreateScreens` endpoint.
 This is the first step in creating a design system from a markdown file.

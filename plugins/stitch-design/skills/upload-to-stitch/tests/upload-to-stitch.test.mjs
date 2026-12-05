@@ -123,7 +123,11 @@ test('upload_to_stitch strips trailing /mcp from Stitch API URLs and allows sand
   for (const [inputUrl, expectedBase] of [
     ['https://stitch.googleapis.com/mcp', 'https://stitch.googleapis.com'],
     ['https://stitch.googleapis.com/mcp/', 'https://stitch.googleapis.com'],
+    ['https://stitch.googleapis.com/mcp/v1', 'https://stitch.googleapis.com'],
+    ['https://stitch.googleapis.com/mcp/v2', 'https://stitch.googleapis.com'],
+    ['https://stitch.googleapis.com/mcp/v2/', 'https://stitch.googleapis.com'],
     ['https://staging-stitch.sandbox.googleapis.com/mcp', 'https://staging-stitch.sandbox.googleapis.com'],
+    ['https://staging-stitch.sandbox.googleapis.com/mcp/v2', 'https://staging-stitch.sandbox.googleapis.com'],
   ]) {
     const res = runCallBatchCreate({
       apiUrl: inputUrl,

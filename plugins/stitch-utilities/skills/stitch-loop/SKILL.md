@@ -82,20 +82,19 @@ Before generating, read these files:
 
 Use the Stitch MCP tools to generate the page:
 
-1. **Discover namespace**: Run `list_tools` to find the Stitch MCP prefix
-2. **Get or create project**: 
+1. **Discover namespace & version**: Run `list_tools` to find the Stitch MCP prefix and check whether the server exposes **V2** (`project_create`, `project_get`, `canvas_list`, `file_get`, `conversation_send_message`) or **V1** (`create_project`, `get_project`, `generate_screen_from_text`, `download_file`).
+2. **Get or create project**:
    - If `.stitch/metadata.json` exists, use the `projectId` from it
-   - Otherwise, call `[prefix]:create_project`, then call `[prefix]:get_project` to retrieve full project details, and save them to `.stitch/metadata.json` (see schema below)
-   - After generating each screen, call `[prefix]:get_project` again and update the `screens` map in `.stitch/metadata.json` with each screen's full metadata (id, sourceScreen, dimensions, canvas position)
-3. **Generate screen**: Call `[prefix]:generate_screen_from_text` with:
-   - `projectId`: The project ID
-   - `prompt`: The full prompt from the baton (including design system block)
-   - `deviceType`: `DESKTOP` (or as specified)
+   - Otherwise, call `[prefix]:project_create` (V1: `create_project`), then call `[prefix]:project_get` (V1: `get_project`) to retrieve full project details, and save them to `.stitch/metadata.json` (see schema below)
+   - After generating each screen, refresh `.stitch/metadata.json` via `[prefix]:canvas_list` + `[prefix]:project_get` (V1: `[prefix]:get_project`) to update each screen's metadata (id, `sourceUri` / `sourceScreen`, dimensions, canvas position)
+3. **Generate screen**:
+   - **V2 (`/mcp/v2`):** Call `[prefix]:conversation_send_message` with `project_id`, `text` (full prompt from the baton, specifying target device such as Desktop/Mobile), and optional `context_paths: ["DESIGN.md"]` if `DESIGN.md` is saved in the project. On timeout, do **not** retry — call `conversation_list` + `conversation_list_messages` or `canvas_list`. If `conversation_send_message` or `canvas_list` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas, or create a new Canvas project.
+   - **V1 (`/mcp/v1`):** Call `[prefix]:generate_screen_from_text` with `projectId`, `prompt`, and `deviceType` (`DESKTOP` or as specified).
 4. **Retrieve assets**: Before downloading, check if `.stitch/designs/{page}.html` and `.stitch/designs/{page}.png` already exist:
    - **If files exist**: Ask the user whether to refresh the designs from the Stitch project or reuse the existing local files. Only re-download if the user confirms.
-   - **If files do not exist**: Proceed with download using `[prefix]:download_file` (do **not** fetch `downloadUrl` directly with `curl`/`web_fetch` or append `=w{width}`):
-     - **HTML**: Call `[prefix]:download_file` with `name` set to `htmlCode.name` and write the returned `html` string to `.stitch/designs/{page}.html`
-     - **Screenshot**: If `screenshot.name` is present, call `[prefix]:download_file` with `name` set to `screenshot.name`, base64-decode the returned `image` field (already full resolution), and save as `.stitch/designs/{page}.png`
+   - **If files do not exist**:
+     - **V2 (`/mcp/v2`):** Call `[prefix]:canvas_list` (`project_id`) to get the newly generated node's `sourceUri`, then call `[prefix]:file_get` (`project_id`, `paths: [sourceUri]`) and write the returned `content` to `.stitch/designs/{page}.html`.
+     - **V1 (`/mcp/v1`):** Use `[prefix]:download_file` (do **not** fetch `downloadUrl` directly with `curl`/`web_fetch` or append `=w{width}`): `htmlCode.name` → `.stitch/designs/{page}.html`, and if `screenshot.name` is present, base64-decode `image` → `.stitch/designs/{page}.png`.
 
 ### Step 4: Integrate into Site
 
@@ -177,7 +176,7 @@ project/
 
 ### `.stitch/metadata.json` Schema
 
-This file persists all Stitch identifiers so future iterations can reference them for edits or variants. Populate it by calling `[prefix]:get_project` after creating a project or generating screens.
+This file persists all Stitch identifiers so future iterations can reference them for edits or variants. Populate it by calling `[prefix]:project_get` + `[prefix]:canvas_list` (V1: `[prefix]:get_project`) after creating a project or generating screens.
 
 ```json
 {
@@ -224,7 +223,7 @@ This file persists all Stitch identifiers so future iterations can reference the
 | Field | Description |
 |-------|-------------|
 | `name` | Full resource name (`projects/{id}`) |
-| `projectId` | Stitch project ID (from `create_project` or `get_project`) |
+| `projectId` | Stitch project ID (from `project_create`/`project_get`, or V1 `create_project`/`get_project`) |
 | `title` | Human-readable project title |
 | `designTheme` | Design system tokens: color mode, font, roundness, custom color, saturation |
 | `deviceType` | Target device: `MOBILE`, `DESKTOP`, `TABLET` |

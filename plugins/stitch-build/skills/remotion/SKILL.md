@@ -40,29 +40,22 @@ Run `list_tools` to identify available MCP servers and their prefixes:
 
 ### Step 2: Retrieve Stitch Project Information
 
+Check `list_tools` to see whether Stitch MCP exposes **V2** (`project_list`, `canvas_list`, `file_get`) or **V1** (`list_projects`, `list_screens`, `get_screen`, `download_file`).
+
 1. **Project lookup** (if Project ID is not provided):
-   - Call `[stitch_prefix]:list_projects` with `filter: "view=owned"`
+   - Call `[stitch_prefix]:project_list` (V1: `list_projects`) with `filter: "view=owned"`
    - Identify target project by title (e.g., "Calculator App")
    - Extract Project ID from `name` field (e.g., `projects/13534454087919359824`)
 
-2. **Screen retrieval**:
-   - Call `[stitch_prefix]:list_screens` with the project ID (numeric only)
-   - Review screen titles to identify all screens for the walkthrough
-   - Extract Screen IDs from each screen's `name` field
-
-3. **Screen metadata fetch**:
-   For each screen:
-   - Call `[stitch_prefix]:get_screen` with `name` set to the full resource name (`projects/{projectId}/screens/{screenId}`) — do **not** pass separate `projectId` and `screenId` parameters
-   - Retrieve:
-     - `screenshot.name` — File resource name for downloading the visual asset (when present)
-     - `htmlCode.name` — Optional: file resource name for extracting text/content
-     - `width`, `height` — Screen dimensions for proper scaling
-     - Screen title and description for text overlays
-
-4. **Asset download**:
-   - Call `[stitch_prefix]:download_file` with `name` set to `screenshot.name`, base64-decode the returned `image` field (already full resolution), and save to `assets/screens/{screen-name}.png`
-   - Do **not** fetch `downloadUrl` directly with `web_fetch` or unauthenticated `curl` (those URLs require credentials and return a JSON wrapper)
-   - Organize assets in order of the intended walkthrough flow
+2. **Screen & asset retrieval**:
+   - **V2 (`/mcp/v2`):**
+     - Call `[stitch_prefix]:canvas_list` (`{"project_id": "<projectId>"}`) to get all canvas nodes (`sourceUri`, `sourceType`, `title`, `width`, `height`). If `canvas_list` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas.
+     - Call `[stitch_prefix]:file_get` (`{"project_id": "<projectId>", "paths": [...]}`) to batch-fetch image assets (base64-decode `data` → `assets/screens/{screen-name}.png`) or screen HTML (`content`, which can be rendered/screenshotted if no PNG exists).
+   - **V1 (`/mcp/v1`):**
+     - Call `[stitch_prefix]:list_screens` with the numeric `projectId`, then `[stitch_prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` to get `screenshot.name`, `htmlCode.name`, `width`, `height`, and `title`.
+     - Call `[stitch_prefix]:download_file` with `name` set to `screenshot.name`, base64-decode `image`, and save to `assets/screens/{screen-name}.png`.
+   - Do **not** fetch `downloadUrl` directly with `web_fetch` or unauthenticated `curl` (those URLs require credentials and return a JSON wrapper).
+   - Organize assets in order of the intended walkthrough flow.
 
 ### Step 3: Set Up Remotion Project
 

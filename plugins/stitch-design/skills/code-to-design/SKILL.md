@@ -27,7 +27,7 @@ Follow these steps to convert your existing code.
 ### Prerequisites
 
 - A running local dev server (e.g. `npm run dev`, `ng serve`) OR a built web application directory containing `index.html` and assets.
-- Target Stitch `projectId` (use `list_projects` if unknown).
+- Target Stitch `projectId` (use `project_list` on `/mcp/v2`, or `list_projects` on `/mcp/v1`, if unknown). On `/mcp/v2`, if the target is a legacy (non-`DESIGN_V2`) project and `file_save`/`canvas_add` rejects it, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas, or create/select a Canvas project.
 
 ### Steps
 
@@ -58,21 +58,27 @@ structure.
 
 #### 4. Upload DESIGN.md and Create Design System in Stitch
 
-Delegate to the `manage-design-system` skill to upload the `DESIGN.md` and
-create the design system in Stitch. Read
+Delegate to the `manage-design-system` skill to upload `DESIGN.md` and register
+the design system in Stitch. Read
 [skills/manage-design-system/SKILL.md](../manage-design-system/SKILL.md) for
-the full workflow (upload script usage, `create_design_system_from_design_md`
-call, and required schemas). Pass
-`--generated-by 'stitch::code-to-design'` when uploading.
+the full workflow (on `/mcp/v2`, `file_save` + `canvas_add` with
+`source_type: "DESIGN_SYSTEM"`; on `/mcp/v1`, upload script with
+`--generated-by 'stitch::code-to-design'` +
+`create_design_system_from_design_md`).
 
 #### 5. Upload HTML to Stitch
 
-Use the same `upload-to-stitch` skill's script to upload the extracted HTML file.
-Read [skills/upload-to-stitch/SKILL.md](../upload-to-stitch/SKILL.md) for detailed instructions and script usage.
+Delegate to the `upload-to-stitch` skill to upload the extracted HTML file.
+Read [skills/upload-to-stitch/SKILL.md](../upload-to-stitch/SKILL.md) for
+detailed instructions:
 
-You will need:
-- The path to the standalone HTML file generated in Step 1.
-- Your Stitch API Key (same key used in Step 4).
-- The target `projectId`.
-- The `--generated-by` argument set to `'stitch::extract-static-html'`.
-- The `--title` argument set to the **route path** of the page (e.g., `'/dashboard'`, `'/settings/profile'`, `'/inbox'`) so that the screen name/title in Stitch clearly identifies its route in the application.
+- **V2 (`/mcp/v2`, preferred for text HTML under token limits):** Save the HTML
+  with `file_save` (e.g., `path: "screens/<slug>/index.html"`,
+  `mime_type: "text/html"`) and place it on the canvas with `canvas_add`
+  (`source_uri`, `title` set to the route path such as `'/dashboard'`,
+  `source_type: "SCREEN"`, and `device_type: "DESKTOP"` or `"MOBILE"`).
+- **Large HTML files or V1 (`/mcp/v1`):** Use `upload-to-stitch`'s
+  Python script with `--file-path`, `--project-id`, `--api-key`,
+  `--generated-by 'stitch::extract-static-html'`, and `--title` set to the
+  **route path** of the page (e.g., `'/dashboard'`, `'/settings/profile'`,
+  `'/inbox'`).
