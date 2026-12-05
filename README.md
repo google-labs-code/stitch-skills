@@ -4,14 +4,14 @@ A collection of agent skills and plugins for [Google Stitch](https://stitch.with
 
 > [!IMPORTANT]
 > **Stitch MCP V2 is here!**
-> Stitch now exposes the V2 Canvas, project files, and hosted-agent conversation API (`project_*`, `canvas_*`, `file_*`, `conversation_*`) at `https://stitch.googleapis.com/mcp/v2`.
+> `https://stitch.googleapis.com/mcp` now uses **Stitch MCP V2** (`/mcp/v2`), exposing the unified 2D Canvas, project files, and hosted-agent conversation API (`project_*`, `canvas_*`, `file_*`, `conversation_*`).
+> - **Need legacy V1?** You can still explicitly set `https://stitch.googleapis.com/mcp/v1` in your MCP config.
 > - **All skills in this repo support both V2 and V1 automatically** based on the tools exposed by your Stitch MCP server.
-> - **Try V2 today:** Point your MCP config URL to `https://stitch.googleapis.com/mcp/v2` (the default `https://stitch.googleapis.com/mcp` endpoint will transition to V2 seamlessly; `https://stitch.googleapis.com/mcp/v1` remains available for pinned V1 workflows).
 > - **What's new in V2:** Single-call canvas inspection (`canvas_list`) + batch file reads (`file_get`), direct UTF-8 file saves (`file_save` + `canvas_add`), and unified hosted-agent prompts (`conversation_send_message`) for generating screens, editing screens, generating variations, and applying `DESIGN.md`.
 
 ## Prerequisites
 
-These skills require the **Stitch MCP** server (`https://stitch.googleapis.com/mcp`, or `https://stitch.googleapis.com/mcp/v2` to opt into V2 directly).
+These skills require the **Stitch MCP** server (`https://stitch.googleapis.com/mcp`, which uses `/mcp/v2` by default; you can still explicitly set `https://stitch.googleapis.com/mcp/v1` if needed).
 
 1. **Create a Stitch API key** at [stitch.withgoogle.com](https://stitch.withgoogle.com) (**Settings → API Keys**), or see the [Stitch MCP Setup Instructions](https://stitch.withgoogle.com/docs/mcp/setup/) for OAuth / Google Cloud authentication.
 2. **Add the `stitch` MCP server** for your agent below *(store API keys in your global/user config or environment variables — never commit keys to git)*:
