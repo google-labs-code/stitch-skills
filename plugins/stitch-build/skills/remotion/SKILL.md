@@ -41,28 +41,15 @@ Run `list_tools` to identify available MCP servers and their prefixes:
 ### Step 2: Retrieve Stitch Project Information
 
 1. **Project lookup** (if Project ID is not provided):
-   - Call `[stitch_prefix]:list_projects` with `filter: "view=owned"`
+   - Call `[stitch_prefix]:project_list` with `filter: "view=owned"`
    - Identify target project by title (e.g., "Calculator App")
    - Extract Project ID from `name` field (e.g., `projects/13534454087919359824`)
 
-2. **Screen retrieval**:
-   - Call `[stitch_prefix]:list_screens` with the project ID (numeric only)
-   - Review screen titles to identify all screens for the walkthrough
-   - Extract Screen IDs from each screen's `name` field
-
-3. **Screen metadata fetch**:
-   For each screen:
-   - Call `[stitch_prefix]:get_screen` with `name` set to the full resource name (`projects/{projectId}/screens/{screenId}`) — do **not** pass separate `projectId` and `screenId` parameters
-   - Retrieve:
-     - `screenshot.name` — File resource name for downloading the visual asset (when present)
-     - `htmlCode.name` — Optional: file resource name for extracting text/content
-     - `width`, `height` — Screen dimensions for proper scaling
-     - Screen title and description for text overlays
-
-4. **Asset download**:
-   - Call `[stitch_prefix]:download_file` with `name` set to `screenshot.name`, base64-decode the returned `image` field (already full resolution), and save to `assets/screens/{screen-name}.png`
-   - Do **not** fetch `downloadUrl` directly with `web_fetch` or unauthenticated `curl` (those URLs require credentials and return a JSON wrapper)
-   - Organize assets in order of the intended walkthrough flow
+2. **Screen & asset retrieval**:
+   - Call `[stitch_prefix]:canvas_list` (`{"project_id": "<projectId>"}`) to get all canvas nodes (`sourceUri`, `sourceType`, `title`, `width`, `height`).
+   - Call `[stitch_prefix]:file_get` (`{"project_id": "<projectId>", "paths": [...]}`) to batch-fetch image assets (base64-decode `data` → `assets/screens/{screen-name}.png`) or screen HTML (`content`, which can be rendered/screenshotted if no PNG exists).
+   - Do **not** fetch asset URLs directly with `web_fetch` or unauthenticated `curl`.
+   - Organize assets in order of the intended walkthrough flow.
 
 ### Step 3: Set Up Remotion Project
 
@@ -271,7 +258,7 @@ Add narration to the walkthrough:
 
 Extract text from Stitch HTML code for automatic annotations:
 
-1. Call `[stitch_prefix]:download_file` with `htmlCode.name` for each screen to retrieve its `html` content
+1. Call `[stitch_prefix]:file_get` with `project_id` and each screen's `sourceUri` paths to retrieve their HTML `content`
 2. Parse HTML to extract key text elements (headings, buttons, labels)
 3. Generate automatic callouts for important UI elements
 4. Add to composition as timed text overlays
@@ -342,7 +329,7 @@ Show step-by-step user journey:
 
 | Issue | Solution |
 |-------|----------|
-| **Blurry screenshots** | Use `[stitch_prefix]:download_file` with `screenshot.name` to retrieve full-resolution PNGs (do not fetch thumbnail URLs) |
+| **Blurry screenshots** | Use `[stitch_prefix]:file_get` for full-resolution image assets or render the fetched HTML at full resolution (do not fetch thumbnail URLs) |
 | **Misaligned text** | Verify screen dimensions match composition size; adjust text positioning based on actual screen size |
 | **Choppy animations** | Increase frame rate to 60fps; use proper spring configurations with appropriate damping |
 | **Remotion build fails** | Check Node version compatibility; ensure all dependencies are installed; review Remotion docs |

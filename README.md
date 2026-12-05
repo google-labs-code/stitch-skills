@@ -2,9 +2,16 @@
 
 A collection of agent skills and plugins for [Google Stitch](https://stitch.withgoogle.com), following the [Agent Skills](https://agentskills.io) open standard. Compatible with coding agents including Antigravity, Claude Code, Codex, Cursor, GitHub Copilot, and OpenCode.
 
+> [!IMPORTANT]
+> **Stitch MCP V2 is here!**
+> `https://stitch.googleapis.com/mcp` uses **Stitch MCP V2** (`/mcp/v2`), exposing the unified 2D Canvas, project files, and hosted-agent conversation API (`project_*`, `canvas_*`, `file_*`, `conversation_*`).
+> - **This branch targets Stitch MCP V2.**
+> - **Need legacy V1 (`/mcp/v1`)?** Use the frozen [`v1` branch](https://github.com/google-labs-code/stitch-skills/tree/v1) (`npx skills add https://github.com/google-labs-code/stitch-skills/tree/v1`, `codex plugin marketplace add google-labs-code/stitch-skills --ref v1`, or `git clone -b v1 https://github.com/google-labs-code/stitch-skills.git`) and set `https://stitch.googleapis.com/mcp/v1` in your MCP config.
+> - **What's new in V2:** Single-call canvas inspection (`canvas_list`) + batch file reads (`file_get`), direct UTF-8 file saves (`file_save` + `canvas_add`), and unified hosted-agent prompts (`conversation_send_message`) for generating screens, editing screens, generating variations, and applying `DESIGN.md`.
+
 ## Prerequisites
 
-These skills require the **Stitch MCP** server (`https://stitch.googleapis.com/mcp`).
+These skills require the **Stitch MCP V2** server (`https://stitch.googleapis.com/mcp`). If you are using legacy `/mcp/v1`, install from the [`v1` branch](https://github.com/google-labs-code/stitch-skills/tree/v1) instead.
 
 1. **Create a Stitch API key** at [stitch.withgoogle.com](https://stitch.withgoogle.com) (**Settings → API Keys**), or see the [Stitch MCP Setup Instructions](https://stitch.withgoogle.com/docs/mcp/setup/) for OAuth / Google Cloud authentication.
 2. **Add the `stitch` MCP server** for your agent below *(store API keys in your global/user config or environment variables — never commit keys to git)*:

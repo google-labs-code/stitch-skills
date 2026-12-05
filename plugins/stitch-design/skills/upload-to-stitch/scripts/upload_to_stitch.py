@@ -105,8 +105,8 @@ def _normalize_api_url(api_url: str) -> str:
 
   Enforces https:// and an expected Stitch API host so X-Goog-Api-Key cannot
   be sent over cleartext HTTP or to an arbitrary server, and strips a trailing
-  '/mcp' segment when an MCP endpoint URL (e.g.
-  https://stitch.googleapis.com/mcp) is supplied.
+  '/mcp', '/mcp/v1', or '/mcp/v2' segment when an MCP endpoint URL (e.g.
+  https://stitch.googleapis.com/mcp/v2) is supplied.
   """
   parsed = urllib.parse.urlsplit(api_url.strip())
   if parsed.scheme.lower() != "https":
@@ -129,12 +129,12 @@ def _normalize_api_url(api_url: str) -> str:
     )
     sys.exit(1)
   clean_path = parsed.path.rstrip("/")
-  if clean_path == "/mcp":
+  if clean_path in ("/mcp", "/mcp/v1", "/mcp/v2"):
     clean_path = ""
   elif clean_path:
     print(
         f"Error: Invalid --api-url: unexpected path '{parsed.path}'"
-        " (expected base URL or '/mcp')."
+        " (expected base URL or '/mcp', '/mcp/v1', '/mcp/v2')."
     )
     sys.exit(1)
   try:

@@ -21,9 +21,9 @@ You are a frontend engineer building **data-dense dashboards** from Stitch scree
 
 ## Workflow
 
-1. **Discover MCP prefix** — run `list_tools`, note the Stitch prefix (e.g. `stitch:`).
-2. **Fetch screen** — `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}`.
-3. **Download assets** — call `[prefix]:download_file` with `htmlCode.name` (and `screenshot.name` when present, base64-decoding `image`) to persist HTML/PNG under `.stitch/designs/{screen}.html` and `.png`. Do **not** fetch `downloadUrl` directly with `curl` or `web_fetch`.
+1. **Discover MCP prefix** — run `list_tools` and note the Stitch prefix (e.g. `stitch:`).
+2. **Fetch screen metadata** — call `[prefix]:canvas_list` (`{"project_id": "<projectId>"}`) or `[prefix]:canvas_show` to get each node's `sourceUri`.
+3. **Download assets** — call `[prefix]:file_get` (`{"project_id": "<projectId>", "paths": ["<sourceUri>", "DESIGN.md"]}`) and write each entry's `content` to `.stitch/designs/{screen}.html`. Do **not** fetch asset URLs directly with `curl` or `web_fetch`.
 4. **Read DESIGN.md** — map `colors.*`, `typography.*`, `spacing.*` to CSS variables in `src/index.css`.
 5. **Generate components** — split into `src/components/`, `src/pages/`, `src/hooks/`.
 6. **Wire data** — use TanStack Query for async fetches; keep presentational components pure.

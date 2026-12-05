@@ -21,8 +21,13 @@ variants using Stitch MCP.
 
 > [!NOTE]
 > Refer to your system prompt for instruction on handling MCP tool prefixes for
-> all tools mentioned in this skill (e.g., `list_projects`,
-> `generate_screen_from_text`, `edit_screens`).
+> all tools mentioned in this skill.
+>
+> Use `project_list`, `project_create`, `canvas_list`, `file_get`, and
+> **`conversation_send_message`** for all hosted design-agent requests
+> (generating new screens, editing screens, generating variants, and applying
+> `DESIGN.md`). On timeout, do **not** retry — call `conversation_list` +
+> `conversation_list_messages` or `canvas_list`.
 
 ## 🎨 Prompt Enhancement Pipeline
 
@@ -31,13 +36,14 @@ user's prompt.
 
 ### 1. Analyze Context
 
-- **Project**: Use `list_projects` to find the correct `projectId`. If no
-  suitable project exists, create one using `create_project`.
-- **Design System**: Check if a design system exists for the project via
-  `list_design_systems`. If one exists, design tokens (colors, fonts, roundness)
-  are already applied at the project level — do NOT include any color, font, or
-  theme instructions in the generation prompt. If none exists, delegate to the
-  **manage-design-system** skill first before generating screens.
+- **Project**: Use `project_list` to find the correct `projectId`. If no
+  suitable project exists, create one using `project_create`.
+- **Design System**: Call `canvas_list` (or `file_list`) to check if
+  `DESIGN.md` / a `DESIGN_SYSTEM` node already exists in the project. If so,
+  reference it via `context_paths: ["DESIGN.md"]` or its node ID in
+  `canvas_node_ids` and do NOT duplicate hex codes or font names in the
+  generation prompt. If none exists, delegate to the **manage-design-system**
+  skill first before generating screens.
 
 ### 2. Refine UI/UX Terminology
 
@@ -86,8 +92,8 @@ For **edits**, be specific about what to change:
 
 ### 4. Present AI Insights
 
-After any tool call, always surface the `outputComponents` (Text Description and
-Suggestions) to the user.
+After any `conversation_send_message` call, always surface `responseText` to the
+user.
 
 See [examples/enhanced-prompt.md](examples/enhanced-prompt.md) for a full
 before/after prompt enhancement example.
@@ -115,40 +121,35 @@ Apply the Prompt Enhancement Pipeline above.
 
 #### 2. Identify the Project
 
-Use `list_projects` to find the correct `projectId` if it is not already known.
+Use `project_list` to find the correct `projectId` if it is not already known.
 
 #### 3. Generate the Screen
 
-Call the `generate_screen_from_text` tool with the enhanced prompt and the
-`designSystem` ID (if found in Step 1).
+Call `conversation_send_message` with the enhanced prompt (include target device
+form factor such as Desktop/Mobile in `text`, and pass
+`context_paths: ["DESIGN.md"]` if the project has a `DESIGN.md` file):
 
 ```json
 {
-  "projectId": "...",
-  "prompt": "[Your Enhanced Prompt]",
-  "designSystem": "assets/...", // Optional: Pass if found in Step 1
-  "deviceType": "DESKTOP"  // Options: MOBILE, DESKTOP, TABLET
+  "project_id": "...",
+  "text": "[Your Enhanced Prompt]",
+  "context_paths": ["DESIGN.md"]
 }
 ```
 
 #### 4. Present AI Feedback
 
-Always show the text description and suggestions from `outputComponents` to the
-user.
+Surface `responseText` to the user.
 
 #### 5. Download Design Assets
 
-After generation, download the screen assets from `outputComponents` to the
-`.stitch/designs` directory using the **`download_file`** MCP tool:
+Save the generated screen assets to `.stitch/designs`:
 
-- **HTML**: Call `download_file` with `name` set to the screen's `htmlCode.name`
-  (format: `projects/{projectId}/files/{fileId}`), and write the returned `html`
-  string to `.stitch/designs/<slug>.html`.
-- **Screenshot**: If `screenshot.name` is present, call `download_file` with
-  `name` set to `screenshot.name`, base64-decode the returned `image` field, and
-  save it to `.stitch/designs/<slug>.png`.
-- **Do NOT** fetch `downloadUrl` directly with `curl` or `web_fetch` — those
-  URLs require credentials and return a JSON wrapper rather than the raw file.
+- Call `canvas_list` (`project_id`) to discover the newly created `SCREEN`
+  node(s) and their `sourceUri` paths (e.g., `screens/home/index.html`), then
+  call `file_get` (`project_id`, `paths: [...]`) in a single batch and write
+  each entry's `content` to `.stitch/designs/<slug>.html`.
+- **Do NOT** fetch Stitch asset URLs directly with `curl` or `web_fetch`.
 - **Directory**: Ensure `.stitch/designs` exists.
 
 #### 6. Review and Refine
@@ -166,24 +167,24 @@ recreate in Stitch.
 
 #### 1. Identify the Project
 
-Use `list_projects` to find the correct `projectId`. If no suitable project
-exists, create one using `create_project`.
+Use `project_list` to find the correct `projectId`. If no suitable project
+exists, create one using `project_create`.
 
 #### 2. Upload the Image
 
 Delegate to the **upload-to-stitch** skill to upload the image to the project.
-This creates a new screen with the image as its content.
 
 #### 3. Refine with Edit
 
-Once uploaded, use `list_screens` to find the newly created `screenId`, then
-call `edit_screens` with a descriptive prompt to refine the design:
+Call `canvas_list` to find the uploaded image's canvas node ID (or its project
+file path), then call `conversation_send_message` with
+`canvas_node_ids: ["<uploaded-node-id>"]` and a descriptive prompt:
 
 ```json
 {
-  "projectId": "...",
-  "selectedScreenIds": ["<uploaded-screen-id>"],
-  "prompt": "[Describe what to adjust, enhance, or recreate from this mockup]"
+  "project_id": "...",
+  "canvas_node_ids": ["<uploaded-node-id>"],
+  "text": "[Describe what to adjust, enhance, or recreate from this mockup]"
 }
 ```
 
@@ -194,15 +195,12 @@ call `edit_screens` with a descriptive prompt to refine the design:
 
 #### 4. Present AI Feedback
 
-Always show the text description and suggestions from `outputComponents` to the
-user.
+Surface `responseText` to the user.
 
 #### 5. Download Design Assets
 
-Download the screen assets from `outputComponents` to the `.stitch/designs`
-directory using the **`download_file`** MCP tool (`htmlCode.name` → `html`, and
-`screenshot.name` → base64-decoded `image` if present). Do **not** fetch
-`downloadUrl` directly with `curl` or `web_fetch`.
+Download the generated screen assets to `.stitch/designs` using `canvas_list` +
+`file_get` (do **not** fetch asset URLs directly with `curl` or `web_fetch`).
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
 - **Directory**: Ensure `.stitch/designs` exists.
@@ -213,9 +211,8 @@ directory using the **`download_file`** MCP tool (`htmlCode.name` → `html`, an
 
 #### 1. Identify the Screen
 
-Use `list_screens` (with `projectId`) or `get_screen` (with
-`name: "projects/{projectId}/screens/{screenId}"`) to identify the target
-screen.
+Call `canvas_list` (with `project_id`) or `canvas_show` to find the target
+screen's canvas node ID.
 
 #### 2. Formulate the Edit Prompt
 
@@ -229,28 +226,27 @@ Apply the Prompt Enhancement Pipeline, focusing on specificity:
 
 #### 3. Apply the Edit
 
-Call the `edit_screens` tool.
+Call `conversation_send_message` with `canvas_node_ids` set to the target
+screen node ID(s) and your targeted edit prompt in `text`:
 
 ```json
 {
-  "projectId": "...",
-  "selectedScreenIds": ["..."],
-  "prompt": "[Your targeted edit prompt]"
+  "project_id": "...",
+  "canvas_node_ids": ["<node-id>"],
+  "text": "[Your targeted edit prompt]"
 }
 ```
 
 #### 4. Present AI Feedback
 
-Always show the text description and suggestions from `outputComponents` to the
-user.
+Surface `responseText` to the user.
 
 #### 5. Download Design Assets
 
-After editing, download the updated screen assets from `outputComponents` to the
-`.stitch/designs` directory using the **`download_file`** MCP tool
-(`htmlCode.name` → `html`, and `screenshot.name` → base64-decoded `image` if
-present), overwriting previous versions so local files reflect the latest edits.
-Do **not** fetch `downloadUrl` directly with `curl` or `web_fetch`.
+After editing, download the updated screen assets to `.stitch/designs` using
+`canvas_list` + `file_get`, overwriting previous versions so local files reflect
+the latest edits. Do **not** fetch asset URLs directly with `curl` or
+`web_fetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
 - **Directory**: Ensure `.stitch/designs` exists.
@@ -276,45 +272,31 @@ or content variations of an existing screen.
 
 #### 1. Identify the Screen
 
-Use `list_screens` (with `projectId`) or `get_screen` (with
-`name: "projects/{projectId}/screens/{screenId}"`) to identify the target
-screen.
+Call `canvas_list` to identify the target screen's canvas node ID.
 
-#### 2. Configure Variant Options
+#### 2. Generate Variations
 
-Call the `generate_variants` tool with the appropriate options:
+Call `conversation_send_message` with `canvas_node_ids` set to the target
+screen node ID(s) and specify the desired count, creative range
+(`REFINE` / `EXPLORE` / `REIMAGINE`), and aspects (`LAYOUT`, `COLOR_SCHEME`,
+etc.) in `text`:
 
 ```json
 {
-  "projectId": "...",
-  "selectedScreenIds": ["..."],
-  "prompt": "[Describe the direction for variants]",
-  "variantOptions": {
-    "variantCount": 3,
-    "creativeRange": "EXPLORE",
-    "aspects": ["LAYOUT", "COLOR_SCHEME"]
-  }
+  "project_id": "...",
+  "canvas_node_ids": ["<node-id>"],
+  "text": "Generate 3 balanced variations exploring layout and color scheme: [direction]"
 }
 ```
 
-**Variant Options:**
-- **`variantCount`**: 1–5 variants (default: 3)
-- **`creativeRange`**: `REFINE` (subtle), `EXPLORE` (balanced), or `REIMAGINE`
-  (radical)
-- **`aspects`**: Focus on specific dimensions — `LAYOUT`, `COLOR_SCHEME`,
-  `IMAGES`, `TEXT_FONT`, `TEXT_CONTENT`, or leave empty for all
-
 #### 3. Present AI Feedback
 
-Always show the text description and suggestions from `outputComponents` to the
-user.
+Surface `responseText` to the user.
 
 #### 4. Download Design Assets
 
-Download the variant assets from `outputComponents` to the `.stitch/designs`
-directory using the **`download_file`** MCP tool (`htmlCode.name` → `html`, and
-`screenshot.name` → base64-decoded `image` if present). Do **not** fetch
-`downloadUrl` directly with `curl` or `web_fetch`.
+Download the variant assets to `.stitch/designs` using `canvas_list` +
+`file_get`. Do **not** fetch asset URLs directly with `curl` or `web_fetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
 - **Directory**: Ensure `.stitch/designs` exists.
