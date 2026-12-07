@@ -7,20 +7,38 @@ This guide walks you through setting up shadcn/ui in both new and existing proje
 Before you begin, ensure you have:
 - **Node.js 18+** installed
 - **React 18+** in your project
-- **Tailwind CSS 3.0+** configured
+- **Tailwind CSS 4.0+** configured (default for new projects; **Tailwind CSS 3.0+** supported for legacy projects)
 - A package manager: npm, yarn, pnpm, or bun
 
 ## Quick Start (New Project)
 
 ### Option 1: npx shadcn create (Recommended)
 
-The easiest way to start a new project with shadcn/ui is using the `create` command, which allows you to customize everything (framework, library, style, font, etc.).
+The easiest way to start a new project with shadcn/ui is using the `create` command, which scaffolds a **Tailwind CSS v4** CSS-first project (`src/index.css` for Vite, `app/globals.css` for Next.js) with `@theme inline` and full CSS color values (`oklch(...)`).
 
+**Interactive usage:**
 ```bash
 npx shadcn@latest create
 ```
 
-This interactive command will guide you through:
+**Non-interactive usage (recommended for coding agents and scripts so prompts do not stall):**
+```bash
+# Vite + React (Radix UI, Nova preset)
+npx -y shadcn@latest create -t vite -b radix -p nova -n my-app --no-monorepo -y
+
+# Next.js (Radix UI, Nova preset)
+npx -y shadcn@latest create -t next -b radix -p nova -n my-app --no-monorepo -y
+```
+
+Key flags:
+- `-t`: Template (`vite`, `next`, etc.)
+- `-b`: Component primitive library (`radix` or `base`)
+- `-p`: Visual preset (`vega`, `nova`, `maia`, `lyra`, `mira`)
+- `-n`: Project directory name
+- `--no-monorepo`: Scaffold a single app package
+- `-y`: Accept defaults without interactive prompts
+
+When run interactively, the command guides you through:
 1.  **Project Name**: Directory for your app.
 2.  **Visual Style**: Choose from Vega, Nova, Maia, Lyra, Mira, or Classic.
 3.  **Base Color**: Select your primary theme color.
@@ -31,7 +49,7 @@ This interactive command will guide you through:
 ### Option 2: Classic Manual Setup (Next.js)
 
 ```bash
-# Create a new Next.js project
+# Create a new Next.js project (includes Tailwind CSS v4)
 npx create-next-app@latest my-app
 cd my-app
 
@@ -44,16 +62,20 @@ npx shadcn@latest add button
 
 ### Option 3: Classic Manual Setup (Vite + React)
 
+**Tailwind v4 (Default):**
 ```bash
 # Create a new Vite project
 npm create vite@latest my-app -- --template react-ts
 cd my-app
 npm install
 
-# Install Tailwind CSS
-npm install -D tailwindcss postcss autoprefixer
-npx tailwindcss init -p
+# Install Tailwind CSS v4 and the Vite plugin
+npm install tailwindcss @tailwindcss/vite
+```
 
+Add `tailwindcss()` to `vite.config.ts` (see Step 4 below) and replace `src/index.css` with `@import "tailwindcss";`, then run:
+
+```bash
 # Initialize shadcn/ui
 npx shadcn@latest init
 
@@ -61,20 +83,33 @@ npx shadcn@latest init
 npx shadcn@latest add button
 ```
 
+> **Tailwind v3 only:** `npx tailwindcss init -p` was removed in Tailwind v4. If you are intentionally pinning Tailwind v3, install `npm install -D tailwindcss@3 postcss autoprefixer` and run `npx tailwindcss init -p` before `npx shadcn@latest init`.
+
 ## Existing Project Setup
 
 ### Step 1: Ensure Tailwind CSS is Installed
 
-If Tailwind is not installed:
+#### Tailwind v4 (Default)
+
+Tailwind v4 uses CSS-first configuration (no `tailwind.config.js` and no `npx tailwindcss init`):
+
+- **Vite**: Install `npm install tailwindcss @tailwindcss/vite`, register `tailwindcss()` in `vite.config.ts`, and add `@import "tailwindcss";` to `src/index.css`.
+- **Next.js / PostCSS**: Install `npm install tailwindcss @tailwindcss/postcss postcss`, add `"@tailwindcss/postcss": {}` to `postcss.config.mjs`, and add `@import "tailwindcss";` to `app/globals.css`.
+
+#### Tailwind v3 Only
+
+If your existing project uses Tailwind CSS v3:
 
 ```bash
-npm install -D tailwindcss postcss autoprefixer
+# Tailwind v3 only
+npm install -D tailwindcss@3 postcss autoprefixer
 npx tailwindcss init -p
 ```
 
-Configure `tailwind.config.js`:
+Configure `tailwind.config.js` (**Tailwind v3 only**):
 
 ```javascript
+// Tailwind v3 only (tailwind.config.js)
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -133,9 +168,136 @@ You can now choose between **Radix UI** and **Base UI** as the underlying primit
 
 ### Step 3: Verify Configuration
 
-The init command creates/updates several files:
+The `create` or `init` command creates/updates several files.
 
-**components.json** (root of project):
+#### Tailwind v4 (Default)
+
+**components.json** (root of project; note `"config": ""` because Tailwind v4 is CSS-first):
+```json
+{
+  "$schema": "https://ui.shadcn.com/schema.json",
+  "style": "new-york",
+  "rsc": false,
+  "tsx": true,
+  "tailwind": {
+    "config": "",
+    "css": "src/index.css",
+    "baseColor": "neutral",
+    "cssVariables": true
+  },
+  "aliases": {
+    "components": "@/components",
+    "utils": "@/lib/utils"
+  }
+}
+```
+*(In Next.js App Router projects, `"rsc"` is `true` and `"css"` is typically `"app/globals.css"` or `"src/app/globals.css"`.)*
+
+**src/lib/utils.ts**:
+```typescript
+import { clsx, type ClassValue } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+```
+
+**Global CSS** (`src/index.css` for Vite, `app/globals.css` for Next.js):
+```css
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+```
+
+> **Warning (Tailwind v4):** Always use full CSS color values (`oklch(...)`, `hsl(...)`, or hex) inside `:root` and `.dark`. Pasting Tailwind v3 bare HSL triplets (`--primary: 221.2 83.2% 53.3%;`) into a Tailwind v4 stylesheet causes themed utilities (`bg-primary`, `bg-background`, `text-foreground`, etc.) to silently compute to `transparent` (`rgba(0, 0, 0, 0)`) while `tsc` and builds still succeed with exit code 0.
+
+#### Tailwind v3 Only
+
+Legacy Tailwind v3 projects use `tailwind.config.js` (with `hsl(var(--...))` wrappers and `tailwindcss-animate`) alongside bare HSL triplets in `globals.css`:
+
+**components.json (Tailwind v3 only)**:
 ```json
 {
   "$schema": "https://ui.shadcn.com/schema.json",
@@ -150,23 +312,14 @@ The init command creates/updates several files:
   },
   "aliases": {
     "components": "@/components",
-    "utils": "@/lib"
+    "utils": "@/lib/utils"
   }
 }
 ```
 
-**src/lib/utils.ts**:
-```typescript
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
-```
-
-**Updated tailwind.config.js**:
+**tailwind.config.js (Tailwind v3 only)**:
 ```javascript
+// Tailwind v3 only
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: ["class"],
@@ -222,8 +375,9 @@ module.exports = {
 }
 ```
 
-**Updated globals.css** (or equivalent):
+**globals.css (Tailwind v3 only)**:
 ```css
+/* Tailwind v3 only (paired with hsl(var(--...)) in tailwind.config.js) */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -284,15 +438,16 @@ Ensure your `tsconfig.json` includes path aliases:
 }
 ```
 
-For Vite, also update `vite.config.ts`:
+For Vite, also update `vite.config.ts` (including `@tailwindcss/vite` on Tailwind v4):
 
 ```typescript
 import path from "path"
+import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
@@ -332,8 +487,8 @@ Components will be added to `src/components/ui/` by default.
 
 ### Vite
 
-- Ensure path aliases are configured in `vite.config.ts`
-- Import `globals.css` in your main entry point (`main.tsx`)
+- Ensure path aliases and `@tailwindcss/vite` (Tailwind v4) are configured in `vite.config.ts`
+- Import `src/index.css` (or your configured `tailwind.css` file) in your main entry point (`main.tsx`)
 
 ### Create React App
 
@@ -379,9 +534,15 @@ Components will be added to `src/components/ui/` by default.
 ### Styles not applying
 
 **Solution**: 
-- Ensure `globals.css` is imported in your app entry point
-- Verify Tailwind config `content` paths include your files
-- Check CSS variables are defined in `globals.css`
+- Ensure your global CSS file (`src/index.css` for Vite, `app/globals.css` for Next.js) is imported in your app entry point
+- On Tailwind v4, check that `@import "tailwindcss";` and `@theme inline` are present (Tailwind v4 does not use `tailwind.config.js`)
+- On **Tailwind v3 only**, verify `tailwind.config.*` `content` paths include your files
+
+### Themed colors render transparent (Tailwind v4)
+
+**Solution**:
+- Check `:root` and `.dark` in `src/index.css` (Vite) or `app/globals.css` (Next.js) for Tailwind v3 bare HSL triplets like `--primary: 221.2 83.2% 53.3%;`
+- Replace bare triplets with full CSS color values (`oklch(...)`, `hsl(...)`, or hex), because `@theme inline` maps `--color-primary: var(--primary)` directly and bare triplets silently compute to `transparent` (`rgba(0, 0, 0, 0)`) even when `tsc` and builds pass
 
 ### TypeScript errors in components
 
@@ -393,8 +554,8 @@ Components will be added to `src/components/ui/` by default.
 ### Components look broken
 
 **Solution**:
-- Verify `tailwindcss-animate` is installed: `npm install tailwindcss-animate`
-- Check that CSS variables are properly defined
+- On Tailwind v4, verify `tw-animate-css` is installed and imported (`@import "tw-animate-css";`); on **Tailwind v3 only**, verify `tailwindcss-animate` is installed
+- Check that CSS variables are properly defined with valid color values
 - Ensure you're not overriding component styles globally
 
 ## Next Steps
