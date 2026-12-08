@@ -44,11 +44,17 @@ case "$URL" in
     ;;
 esac
 
-mkdir -p "$(dirname "$OUTPUT")"
+mkdir -p -- "$(dirname -- "$OUTPUT")" || exit 1
+if [ -d "$OUTPUT" ]; then
+  echo "Error: Output path is a directory."
+  exit 1
+fi
+TEMP_DIR=$(mktemp -d "$(dirname -- "$OUTPUT")/.stitch-download.XXXXXX") || exit 1
+TEMP_OUTPUT="$TEMP_DIR/asset"
+trap 'rm -f -- "$TEMP_OUTPUT"; rmdir -- "$TEMP_DIR"' EXIT
 echo "Initiating high-reliability fetch for Stitch asset..."
-if ! curl -f -sS --connect-timeout 10 --compressed --proto '=https' --proto-redir '=https' "${CURL_EXTRA[@]}" -o "$OUTPUT" -- "$URL"; then
+if ! curl -f -sS --connect-timeout 10 --compressed --proto '=https' --proto-redir '=https' "${CURL_EXTRA[@]}" -o "$TEMP_OUTPUT" -- "$URL"; then
   echo "❌ Error: Failed to retrieve content. Check credentials, TLS/SNI, or URL expiration."
-  rm -f "$OUTPUT"
   exit 1
 fi
 
@@ -66,9 +72,8 @@ if (parsed.imageMetadata) {
 } else {
   fs.writeFileSync(p, parsed.dataString, "utf8");
 }
-' "$OUTPUT"; then
+' "$TEMP_OUTPUT"; then
       echo "❌ Error: Failed to unwrap Stitch DownloadFile JSON payload."
-      rm -f "$OUTPUT"
       exit 1
     fi
   elif command -v python3 >/dev/null 2>&1; then
@@ -86,17 +91,17 @@ if parsed.get("imageMetadata"):
 else:
     with open(p, "w", encoding="utf-8") as f:
         f.write(ds)
-' "$OUTPUT"; then
+' "$TEMP_OUTPUT"; then
       echo "❌ Error: Failed to unwrap Stitch DownloadFile JSON payload."
-      rm -f "$OUTPUT"
       exit 1
     fi
   else
     echo "❌ Error: node or python3 is required to unwrap Stitch DownloadFile JSON."
-    rm -f "$OUTPUT"
     exit 1
   fi
 fi
+
+mv -f -- "$TEMP_OUTPUT" "$OUTPUT" || exit 1
 
 echo "✅ Successfully retrieved asset at: $OUTPUT"
 exit 0
