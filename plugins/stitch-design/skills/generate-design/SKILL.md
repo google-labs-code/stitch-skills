@@ -281,6 +281,13 @@ Apply the Prompt Enhancement Pipeline, focusing on specificity:
 - **V1 (`/mcp/v1`):** Call `edit_screens` with `projectId`, `selectedScreenIds`,
   and `prompt`.
 
+> [!WARNING]
+> `edit_screens` can report success without persisting the edit (see
+> [google-labs-code/stitch-sdk#361](https://github.com/google-labs-code/stitch-sdk/issues/361)).
+> Always verify the edit landed (step 7) before presenting it as done. If the
+> edit did not persist, retry once; if it still does not persist, make the edit
+> in the Stitch web UI instead.
+
 #### 4. Present AI Feedback
 
 Surface `responseText` (V2) or `outputComponents` (V1) to the user.
@@ -304,7 +311,13 @@ file tracks all screens, their device types, and design system info. See the
 
 #### 7. Verify and Repeat
 
-- Check the output screen to see if the changes were applied correctly.
+- Do not assume the edit persisted: re-fetch the screen with `get_screen`
+  (V1, with `name: "projects/{projectId}/screens/{screenId}"`) or `canvas_show`
+  (V2) and confirm the change is present, e.g. a new screen version exists.
+  For V1, `edit_screens` can report success without persisting the edit (see
+  [google-labs-code/stitch-sdk#361](https://github.com/google-labs-code/stitch-sdk/issues/361)).
+- If the change is missing, retry the edit once. If it still does not persist,
+  make the edit in the Stitch web UI instead.
 - If more polish is needed, repeat the edit flow with a new specific prompt.
 
 ---
