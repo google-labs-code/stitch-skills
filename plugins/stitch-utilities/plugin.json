@@ -1,7 +1,14 @@
 {
   "name": "stitch-utilities",
+  "displayName": "Stitch Utilities",
   "description": "Design utilities and assistants for Google Stitch — generate DESIGN.md specs, enhance prompts, build multi-page sites with stitch-loop, and enforce premium design standards.",
   "version": "1.0.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Analyze my Stitch project and generate a DESIGN.md spec",
+    "Enhance this rough UI idea into a polished Stitch prompt",
+    "Create a SITE.md constitution and build a multi-page site with stitch-loop"
+  ],
   "author": {
     "name": "google-labs-code"
   },
