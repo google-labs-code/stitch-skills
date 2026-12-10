@@ -5,9 +5,9 @@ This document describes the data structures returned by the Stitch MCP server to
 ### Metadata schema
 
 #### V2 (`/mcp/v2`)
-When calling `canvas_list` with `{"project_id": "{projectId}"}`, the server returns `canvasNodes[]`, where each node has:
+When calling `canvas_list` with `{"projectId": "{projectId}"}`, the server returns `canvasNodes[]`, where each node has:
 * **name**: Resource name (`projects/{projectId}/canvasNodes/{nodeId}`).
-* **sourceUri**: Project-relative file path (e.g., `screens/home/index.html`, `DESIGN.md`). Pass one or more paths to `file_get` (`{"project_id": "{projectId}", "paths": [...]}`) to retrieve plain UTF-8 `content` (or base64 `data` for images) in a single batch.
+* **sourceUri**: Project-relative file path (e.g., `screens/home/index.html`, `DESIGN.md`). Pass one or more paths to `file_get` (`{"projectId": "{projectId}", "paths": [...]}`) to retrieve plain UTF-8 `content` (or base64 `data` for images) in a single batch.
 * **sourceType**: `SCREEN`, `HTML`, `DESIGN_SYSTEM`, `DOCUMENT`, `IMAGE`, etc.
 * **deviceType**, **width**, **height**, **x**, **y**: Target form factor (`DESKTOP`, `MOBILE`, `TABLET`) and canvas geometry.
 
