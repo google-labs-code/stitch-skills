@@ -41,13 +41,20 @@ esac
 
 # Create directory if it doesn't exist
 OUTPUT_DIR=$(dirname "$OUTPUT_PATH")
-mkdir -p "$OUTPUT_DIR"
+mkdir -p -- "$OUTPUT_DIR" || exit 1
+if [ -d "$OUTPUT_PATH" ]; then
+  echo "Error: Output path is a directory."
+  exit 1
+fi
+TEMP_DIR=$(mktemp -d "$OUTPUT_DIR/.stitch-download.XXXXXX") || exit 1
+TEMP_OUTPUT="$TEMP_DIR/asset"
+trap 'rm -f -- "$TEMP_OUTPUT"; rmdir -- "$TEMP_DIR"' EXIT
 
 echo "Downloading from: $DOWNLOAD_URL"
 echo "Saving to: $OUTPUT_PATH"
 
 # -f fails on HTTP errors so an error response is not saved as the asset
-if curl -f --proto '=https' --proto-redir '=https' "${CURL_EXTRA[@]}" -o "$OUTPUT_PATH" -- "$DOWNLOAD_URL"; then
+if curl -f --proto '=https' --proto-redir '=https' "${CURL_EXTRA[@]}" -o "$TEMP_OUTPUT" -- "$DOWNLOAD_URL"; then
   if [ "$IS_STITCH_DOWNLOAD" -eq 1 ]; then
     if command -v node >/dev/null 2>&1; then
       if ! node -e '
@@ -62,9 +69,8 @@ if (parsed.imageMetadata) {
 } else {
   fs.writeFileSync(p, parsed.dataString, "utf8");
 }
-' "$OUTPUT_PATH"; then
+' "$TEMP_OUTPUT"; then
         echo "✗ Failed to unwrap Stitch DownloadFile JSON payload"
-        rm -f "$OUTPUT_PATH"
         exit 1
       fi
     elif command -v python3 >/dev/null 2>&1; then
@@ -82,18 +88,17 @@ if parsed.get("imageMetadata"):
 else:
     with open(p, "w", encoding="utf-8") as f:
         f.write(ds)
-' "$OUTPUT_PATH"; then
+' "$TEMP_OUTPUT"; then
         echo "✗ Failed to unwrap Stitch DownloadFile JSON payload"
-        rm -f "$OUTPUT_PATH"
         exit 1
       fi
     else
       echo "✗ node or python3 is required to unwrap Stitch DownloadFile JSON"
-      rm -f "$OUTPUT_PATH"
       exit 1
     fi
   fi
 
+  mv -f -- "$TEMP_OUTPUT" "$OUTPUT_PATH" || exit 1
   echo "✓ Successfully downloaded to $OUTPUT_PATH"
 
   # Display file size for verification
@@ -103,6 +108,5 @@ else:
   fi
 else
   echo "✗ Download failed"
-  rm -f "$OUTPUT_PATH"
   exit 1
 fi

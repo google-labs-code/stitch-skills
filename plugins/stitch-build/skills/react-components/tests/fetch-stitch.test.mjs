@@ -22,7 +22,7 @@ const downloadScripts = [
 ];
 
 // Create a stub `curl` binary that records argv and writes a dummy payload to -o.
-function createCurlStub(binDir, argsLogPath, payload = '<html>hello world</html>') {
+function createCurlStub(binDir, argsLogPath, payload = '<html>hello world</html>', exitCode = 0) {
   const stubPath = path.join(binDir, 'curl');
   const payloadPath = path.join(binDir, 'curl-payload.bin');
   writeFileSync(payloadPath, payload, 'utf8');
@@ -44,6 +44,7 @@ done
 if [ -n "$out" ]; then
   cp ${JSON.stringify(payloadPath)} "$out"
 fi
+exit ${exitCode}
 `;
   writeFileSync(stubPath, stub, 'utf8');
   chmodSync(stubPath, 0o755);
@@ -105,6 +106,27 @@ for (const { name, path: scriptPath } of downloadScripts) {
       assert.ok(redirIdx !== -1 && argv[redirIdx + 1] === '=https', `missing --proto-redir =https: ${argv}`);
       const sepIdx = argv.indexOf('--');
       assert.ok(sepIdx !== -1 && argv[sepIdx + 1] === url, `missing -- before URL: ${argv}`);
+    } finally {
+      rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name} preserves an existing output on transfer and JSON errors`, () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'stitch-fetch-preserve-'));
+    try {
+      const output = path.join(tmpDir, 'screen.html');
+      const argsLog = path.join(tmpDir, 'curl-args.txt');
+      const env = { ...process.env, PATH: `${tmpDir}:${process.env.PATH}`, STITCH_API_KEY: 'test-key' };
+      for (const { url, payload, exitCode } of [
+        { url: 'https://example.com/screen.html', payload: 'partial transfer', exitCode: 28 },
+        { url: 'https://stitch.googleapis.com/v1/projects/p/files/f:download', payload: '{}', exitCode: 0 },
+      ]) {
+        writeFileSync(output, 'previous download');
+        createCurlStub(tmpDir, argsLog, payload, exitCode);
+        const res = spawnSync('bash', [scriptPath, url, output], { encoding: 'utf8', env });
+        assert.equal(res.status, 1, res.stdout + res.stderr);
+        assert.equal(readFileSync(output, 'utf8'), 'previous download');
+      }
     } finally {
       rmSync(tmpDir, { recursive: true, force: true });
     }
