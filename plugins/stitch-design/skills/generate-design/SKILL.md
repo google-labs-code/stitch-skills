@@ -52,7 +52,7 @@ user's prompt.
 - **Design System**:
   - **V2**: Call `canvas_list` (or `file_list`) to check if `DESIGN.md` / a
     `DESIGN_SYSTEM` node already exists in the project. If so, reference it via
-    `context_paths: ["DESIGN.md"]` or its node ID in `canvas_node_ids` and do
+    `contextPaths: ["DESIGN.md"]` or its node ID in `canvasNodeIds` and do
     NOT duplicate hex codes or font names in the generation prompt.
   - **V1**: Check via `list_design_systems`. If one exists, pass its `assetId`
     as `designSystem`. If none exists, delegate to the **manage-design-system**
@@ -141,13 +141,13 @@ is not already known.
 
 - **V2 (`/mcp/v2`):** Call `conversation_send_message` with the enhanced prompt
   (include target device form factor such as Desktop/Mobile in `text`, and pass
-  `context_paths: ["DESIGN.md"]` if the project has a `DESIGN.md` file):
+  `contextPaths: ["DESIGN.md"]` if the project has a `DESIGN.md` file):
 
 ```json
 {
-  "project_id": "...",
+  "projectId": "...",
   "text": "[Your Enhanced Prompt]",
-  "context_paths": ["DESIGN.md"]
+  "contextPaths": ["DESIGN.md"]
 }
 ```
 
@@ -172,9 +172,9 @@ Surface `responseText` (V2) or the text description and suggestions from
 
 Save the generated screen assets to `.stitch/designs`:
 
-- **V2 (`/mcp/v2`):** Call `canvas_list` (`project_id`) to discover the newly
+- **V2 (`/mcp/v2`):** Call `canvas_list` (`projectId`) to discover the newly
   created `SCREEN` node(s) and their `sourceUri` paths (e.g.,
-  `screens/home/index.html`), then call `file_get` (`project_id`,
+  `screens/home/index.html`), then call `file_get` (`projectId`,
   `paths: [...]`) in a single batch and write each entry's `content` to
   `.stitch/designs/<slug>.html`.
 - **V1 (`/mcp/v1`):** Use **`download_file`** with `name` set to `htmlCode.name`
@@ -212,12 +212,12 @@ Delegate to the **upload-to-stitch** skill to upload the image to the project.
 
 - **V2 (`/mcp/v2`):** Call `canvas_list` to find the uploaded image's canvas node
   ID (or its project file path), then call `conversation_send_message` with
-  `canvas_node_ids: ["<uploaded-node-id>"]` and a descriptive prompt:
+  `canvasNodeIds: ["<uploaded-node-id>"]` and a descriptive prompt:
 
 ```json
 {
-  "project_id": "...",
-  "canvas_node_ids": ["<uploaded-node-id>"],
+  "projectId": "...",
+  "canvasNodeIds": ["<uploaded-node-id>"],
   "text": "[Describe what to adjust, enhance, or recreate from this mockup]"
 }
 ```
@@ -250,7 +250,7 @@ directly with `curl` or `web_fetch`).
 
 #### 1. Identify the Screen
 
-- **V2 (`/mcp/v2`):** Call `canvas_list` (with `project_id`) or `canvas_show` to
+- **V2 (`/mcp/v2`):** Call `canvas_list` (with `projectId`) or `canvas_show` to
   find the target screen's canvas node ID.
 - **V1 (`/mcp/v1`):** Call `list_screens` (with `projectId`) or `get_screen` (with
   `name: "projects/{projectId}/screens/{screenId}"`).
@@ -267,13 +267,13 @@ Apply the Prompt Enhancement Pipeline, focusing on specificity:
 
 #### 3. Apply the Edit
 
-- **V2 (`/mcp/v2`):** Call `conversation_send_message` with `canvas_node_ids` set
+- **V2 (`/mcp/v2`):** Call `conversation_send_message` with `canvasNodeIds` set
   to the target screen node ID(s) and your targeted edit prompt in `text`:
 
 ```json
 {
-  "project_id": "...",
-  "canvas_node_ids": ["<node-id>"],
+  "projectId": "...",
+  "canvasNodeIds": ["<node-id>"],
   "text": "[Your targeted edit prompt]"
 }
 ```
@@ -321,15 +321,15 @@ identify the target screen.
 
 #### 2. Generate Variations
 
-- **V2 (`/mcp/v2`):** Call `conversation_send_message` with `canvas_node_ids` set
+- **V2 (`/mcp/v2`):** Call `conversation_send_message` with `canvasNodeIds` set
   to the target screen node ID(s) and specify the desired count, creative range
   (`REFINE` / `EXPLORE` / `REIMAGINE`), and aspects (`LAYOUT`, `COLOR_SCHEME`,
   etc.) in `text`:
 
 ```json
 {
-  "project_id": "...",
-  "canvas_node_ids": ["<node-id>"],
+  "projectId": "...",
+  "canvasNodeIds": ["<node-id>"],
   "text": "Generate 3 balanced variations exploring layout and color scheme: [direction]"
 }
 ```

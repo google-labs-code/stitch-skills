@@ -62,7 +62,7 @@ Delegate to the `manage-design-system` skill to upload `DESIGN.md` and register
 the design system in Stitch. Read
 [skills/manage-design-system/SKILL.md](../manage-design-system/SKILL.md) for
 the full workflow (on `/mcp/v2`, `file_save` + `canvas_add` with
-`source_type: "DESIGN_SYSTEM"`; on `/mcp/v1`, upload script with
+`sourceType: "DESIGN_SYSTEM"`; on `/mcp/v1`, upload script with
 `--generated-by 'stitch::code-to-design'` +
 `create_design_system_from_design_md`).
 
@@ -74,9 +74,9 @@ detailed instructions:
 
 - **V2 (`/mcp/v2`, preferred for text HTML under token limits):** Save the HTML
   with `file_save` (e.g., `path: "screens/<slug>/index.html"`,
-  `mime_type: "text/html"`) and place it on the canvas with `canvas_add`
-  (`source_uri`, `title` set to the route path such as `'/dashboard'`,
-  `source_type: "SCREEN"`, and `device_type: "DESKTOP"` or `"MOBILE"`).
+  `mimeType: "text/html"`) and place it on the canvas with `canvas_add`
+  (`sourceUri`, `title` set to the route path such as `'/dashboard'`,
+  `sourceType: "SCREEN"`, and `deviceType: "DESKTOP"` or `"MOBILE"`).
 - **Large HTML files or V1 (`/mcp/v1`):** Use `upload-to-stitch`'s
   Python script with `--file-path`, `--project-id`, `--api-key`,
   `--generated-by 'stitch::extract-static-html'`, and `--title` set to the

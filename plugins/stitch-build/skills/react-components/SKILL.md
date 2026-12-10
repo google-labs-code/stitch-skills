@@ -24,13 +24,13 @@ You are a frontend engineer focused on transforming designs into clean React cod
 
 1. **Namespace & version discovery**: Run `list_tools` to find the Stitch MCP prefix (e.g., `stitch:`) and check whether the server exposes **V2** tools (`canvas_list`, `file_get`, `project_get`) or **V1** tools (`list_screens`, `get_screen`, `download_file`, `get_project`).
 2. **Metadata fetch**:
-   - **V2 (`/mcp/v2`):** Call `[prefix]:canvas_list` with `{"project_id": "<projectId>"}` to list all canvas nodes (screens, `DESIGN.md`, images) with their `sourceUri`, dimensions, and `(x, y)` coordinates. If `canvas_list` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas.
+   - **V2 (`/mcp/v2`):** Call `[prefix]:canvas_list` with `{"projectId": "<projectId>"}` to list all canvas nodes (screens, `DESIGN.md`, images) with their `sourceUri`, dimensions, and `(x, y)` coordinates. If `canvas_list` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas.
    - **V1 (`/mcp/v1`):** Call `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` for **EVERY screen** in the project to retrieve `htmlCode.name` and `screenshot.name` (when present). Do NOT skip any screen.
 3. **Check for existing designs**: Before downloading, check if `.stitch/designs/{page}.html` and `.stitch/designs/{page}.png` already exist:
    - **If files exist**: Ask the user whether to refresh the designs from the Stitch project using the MCP, or reuse the existing local files. **You MUST ask — do not assume.** Only re-download if the user confirms.
    - **If files do not exist**: Proceed to step 4.
 4. **Authenticated asset download**:
-   - **V2 (`/mcp/v2`):** Call `[prefix]:file_get` with `{"project_id": "<projectId>", "paths": ["<node1.sourceUri>", ...]}` (1–50 files per batch) and write each text entry's `content` to `.stitch/designs/{page}.html` (and any binary image `data` base64-decoded to `.stitch/designs/{page}.png`).
+   - **V2 (`/mcp/v2`):** Call `[prefix]:file_get` with `{"projectId": "<projectId>", "paths": ["<node1.sourceUri>", ...]}` (1–50 files per batch) and write each text entry's `content` to `.stitch/designs/{page}.html` (and any binary image `data` base64-decoded to `.stitch/designs/{page}.png`).
    - **V1 (`/mcp/v1`):** Use `[prefix]:download_file` (do **not** fetch `downloadUrl` with unauthenticated `curl`/`web_fetch` or append `=w{width}`):
      - **HTML**: Call `[prefix]:download_file` with `{"name": "<htmlCode.name>"}` and write the returned `html` string to `.stitch/designs/{page}.html`.
      - **Screenshot**: If `screenshot.name` is present, call `[prefix]:download_file` with `{"name": "<screenshot.name>"}`, base64-decode `image`, and save it to `.stitch/designs/{page}.png`.

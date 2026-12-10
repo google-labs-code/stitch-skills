@@ -49,8 +49,8 @@ Check `list_tools` to see whether Stitch MCP exposes **V2** (`project_list`, `ca
 
 2. **Screen & asset retrieval**:
    - **V2 (`/mcp/v2`):**
-     - Call `[stitch_prefix]:canvas_list` (`{"project_id": "<projectId>"}`) to get all canvas nodes (`sourceUri`, `sourceType`, `title`, `width`, `height`). If `canvas_list` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas.
-     - Call `[stitch_prefix]:file_get` (`{"project_id": "<projectId>", "paths": [...]}`) to batch-fetch image assets (base64-decode `data` → `assets/screens/{screen-name}.png`) or screen HTML (`content`, which can be rendered/screenshotted if no PNG exists).
+     - Call `[stitch_prefix]:canvas_list` (`{"projectId": "<projectId>"}`) to get all canvas nodes (`sourceUri`, `sourceType`, `title`, `width`, `height`). If `canvas_list` rejects a legacy (non-`DESIGN_V2`) project, tell the user to open `https://stitch.withgoogle.com/projects/<projectId>` to upgrade it to Canvas.
+     - Call `[stitch_prefix]:file_get` (`{"projectId": "<projectId>", "paths": [...]}`) to batch-fetch image assets (base64-decode `data` → `assets/screens/{screen-name}.png`) or screen HTML (`content`, which can be rendered/screenshotted if no PNG exists).
    - **V1 (`/mcp/v1`):**
      - Call `[stitch_prefix]:list_screens` with the numeric `projectId`, then `[stitch_prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` to get `screenshot.name`, `htmlCode.name`, `width`, `height`, and `title`.
      - Call `[stitch_prefix]:download_file` with `name` set to `screenshot.name`, base64-decode `image`, and save to `assets/screens/{screen-name}.png`.
