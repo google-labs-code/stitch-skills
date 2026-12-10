@@ -8,80 +8,126 @@ shadcn/ui uses a CSS variable-based theming system, making it easy to customize 
 
 ## Color Customization
 
-### Understanding the Color System
+### Understanding the Color System (Tailwind v4 Default)
 
-shadcn/ui uses HSL color values stored as CSS variables. Each color has a base value and a foreground variant for text/content that appears on top of it.
+Current `npx shadcn@latest create` scaffolds use **Tailwind CSS v4** with CSS-first theming in `src/index.css` (Vite) or `app/globals.css` (Next.js). Each semantic color has a base variable and a `-foreground` variable for text/content on top of it.
 
-**Base Color Variables** (in `globals.css`):
+In Tailwind v4, `:root` and `.dark` store **full CSS color values** (`oklch(...)`, `hsl(...)`, or hex), and `@theme inline` exposes them as Tailwind color utilities (`bg-primary`, `text-foreground`, `border-border`, etc.):
+
+**Base Color Variables** (`src/index.css` for Vite, `app/globals.css` for Next.js):
 ```css
+@import "tailwindcss";
+
 :root {
-  --background: 0 0% 100%;        /* Page background */
-  --foreground: 222.2 84% 4.9%;   /* Primary text color */
-  --primary: 221.2 83.2% 53.3%;   /* Primary brand color */
-  --primary-foreground: 210 40% 98%; /* Text on primary */
-  --secondary: 210 40% 96.1%;     /* Secondary actions */
-  --accent: 210 40% 96.1%;        /* Accent highlights */
-  --muted: 210 40% 96.1%;         /* Muted backgrounds */
-  --destructive: 0 84.2% 60.2%;   /* Error/danger */
-  --border: 214.3 31.8% 91.4%;    /* Border colors */
-  --input: 214.3 31.8% 91.4%;     /* Input borders */
-  --ring: 221.2 83.2% 53.3%;      /* Focus rings */
+  --background: oklch(1 0 0);                 /* Page background */
+  --foreground: oklch(0.145 0 0);             /* Primary text color */
+  --primary: oklch(0.546 0.245 262.881);      /* Primary brand color */
+  --primary-foreground: oklch(0.985 0 0);     /* Text on primary */
+  --secondary: oklch(0.968 0.007 247.896);    /* Secondary actions */
+  --secondary-foreground: oklch(0.205 0 0);   /* Text on secondary */
+  --accent: oklch(0.968 0.007 247.896);       /* Accent highlights */
+  --accent-foreground: oklch(0.205 0 0);      /* Text on accent */
+  --muted: oklch(0.968 0.007 247.896);        /* Muted backgrounds */
+  --muted-foreground: oklch(0.556 0 0);       /* Muted text */
+  --destructive: oklch(0.577 0.245 27.325);   /* Error/danger */
+  --destructive-foreground: oklch(0.985 0 0); /* Text on destructive */
+  --border: oklch(0.922 0 0);                 /* Border colors */
+  --input: oklch(0.922 0 0);                  /* Input borders */
+  --ring: oklch(0.546 0.245 262.881);         /* Focus rings */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 ```
+
+> **Warning (Tailwind v4):** Do **not** paste bare HSL triplets (like `--primary: 221.2 83.2% 53.3%;`) into a Tailwind v4 stylesheet. Because `@theme inline` maps `--color-primary: var(--primary)` directly without wrapping in `hsl(...)`, bare triplets are invalid CSS colors and cause every themed utility (`bg-primary`, `bg-background`, `text-foreground`, etc.) to silently compute to `transparent` (`rgba(0, 0, 0, 0)`) while `tsc` and `vite build` / `next build` pass with exit code 0 and no warnings.
 
 ### Changing Brand Colors
 
-To match your brand, update the primary color:
+To match your brand on Tailwind v4, use any valid CSS color syntax (`oklch(...)`, `hsl(...)`, or hex):
 
 ```css
+/* src/index.css (Vite) or app/globals.css (Next.js) */
 :root {
-  /* Original blue */
-  --primary: 221.2 83.2% 53.3%;
-  
-  /* Change to brand purple */
-  --primary: 270 91% 65%;
-  
-  /* Adjust foreground for contrast */
-  --primary-foreground: 0 0% 100%;
+  /* Using OKLCH (default in shadcn/ui v4 scaffolds) */
+  --primary: oklch(0.585 0.233 277.117);
+  --primary-foreground: oklch(1 0 0);
+
+  /* Or using full hsl(...) / hex values */
+  /* --primary: hsl(270 91% 65%); */
+  /* --primary: #9333ea; */
 }
 ```
 
-**HSL Format**: `hue saturation lightness`
-- Hue: 0-360 (color wheel position)
-- Saturation: 0-100% (color intensity)
-- Lightness: 0-100% (brightness)
+**Supported CSS Color Formats (Tailwind v4)**:
+- **OKLCH**: `oklch(lightness chroma hue)` (perceptually uniform, default in `shadcn@latest create`)
+- **HSL**: `hsl(hue saturation lightness)` (must include the `hsl(...)` wrapper)
+- **Hex / RGB**: `#2563eb`, `rgb(37 99 235)`
 
 ### Tools for Color Selection
 
-1. **HSL Color Picker**: https://hslpicker.com/
-2. **Shadcn Theme Generator**: https://ui.shadcn.com/themes
-3. **Coolors**: https://coolors.co/ (generates palettes)
+1. **Shadcn Theme Generator**: https://ui.shadcn.com/themes (supports Tailwind v4 OKLCH and HSL)
+2. **OKLCH Color Picker**: https://oklch.com/
+3. **HSL Color Picker**: https://hslpicker.com/
+4. **Coolors**: https://coolors.co/ (generates palettes)
 
 ### Creating a Color Scheme
 
-Start with your primary brand color, then derive other colors:
+Start with your primary brand color, then derive other colors using full CSS color values:
 
 ```css
+/* src/index.css (Vite) or app/globals.css (Next.js) */
 :root {
   /* 1. Primary brand color */
-  --primary: 230 90% 60%;
-  --primary-foreground: 0 0% 100%;
-  
+  --primary: hsl(230 90% 60%);
+  --primary-foreground: hsl(0 0% 100%);
+
   /* 2. Lighter variant for secondary */
-  --secondary: 230 30% 95%;
-  --secondary-foreground: 230 90% 30%;
-  
+  --secondary: hsl(230 30% 95%);
+  --secondary-foreground: hsl(230 90% 30%);
+
   /* 3. Subtle accent (shift hue slightly) */
-  --accent: 200 90% 60%;
-  --accent-foreground: 0 0% 100%;
-  
+  --accent: hsl(200 90% 60%);
+  --accent-foreground: hsl(0 0% 100%);
+
   /* 4. Muted backgrounds (low saturation) */
-  --muted: 230 20% 96%;
-  --muted-foreground: 230 20% 40%;
-  
+  --muted: hsl(230 20% 96%);
+  --muted-foreground: hsl(230 20% 40%);
+
   /* 5. Keep destructive red-based */
-  --destructive: 0 84% 60%;
-  --destructive-foreground: 0 0% 100%;
+  --destructive: hsl(0 84% 60%);
+  --destructive-foreground: hsl(0 0% 100%);
+}
+```
+
+### Tailwind v3 Only: Bare HSL Triplets
+
+Legacy **Tailwind v3 only** projects store bare HSL triplets (`hue saturation lightness` without `hsl(...)`) because `tailwind.config.js` / `tailwind.config.ts` wraps each variable with `hsl(var(--primary))`:
+
+```css
+/* Tailwind v3 only (requires hsl(var(--...)) in tailwind.config.js) */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+  }
 }
 ```
 
@@ -89,15 +135,32 @@ Start with your primary brand color, then derive other colors:
 
 ### Setting Up Dark Mode
 
-shadcn/ui includes dark mode support out of the box. Add dark mode colors:
+shadcn/ui includes dark mode support out of the box. On **Tailwind v4 (default)**, define `.dark` with full CSS color values alongside `@custom-variant dark`:
 
 ```css
+/* src/index.css (Vite) or app/globals.css (Next.js) */
+@custom-variant dark (&:is(.dark *));
+
 .dark {
-  --background: 222.2 84% 4.9%;
-  --foreground: 210 40% 98%;
-  --primary: 221.2 83.2% 53.3%;
-  --primary-foreground: 210 40% 98%;
-  /* ... all color variables */
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --primary: oklch(0.623 0.214 259.815);
+  --primary-foreground: oklch(0.985 0 0);
+  /* ... all color variables as full CSS color values */
+}
+```
+
+For **Tailwind v3 only** projects (paired with `darkMode: ["class"]` and `hsl(var(--...))` in `tailwind.config.js`), `.dark` uses bare HSL triplets inside `@layer base`:
+
+```css
+/* Tailwind v3 only */
+@layer base {
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+  }
 }
 ```
 
@@ -265,9 +328,21 @@ export function LoadingButton({
 
 ### Font Family
 
-Update `tailwind.config.js`:
+**Tailwind v4 (Default)**: Define font tokens inside `@theme inline` in `src/index.css` (Vite) or `app/globals.css` (Next.js):
+
+```css
+/* src/index.css (Vite) or app/globals.css (Next.js) */
+@theme inline {
+  --font-sans: var(--font-inter, "Inter"), system-ui, sans-serif;
+  --font-heading: var(--font-poppins, "Poppins"), system-ui, sans-serif;
+  --font-mono: "Fira Code", monospace;
+}
+```
+
+**Tailwind v3 Only**: Extend `fontFamily` in `tailwind.config.js`:
 
 ```javascript
+// Tailwind v3 only (tailwind.config.js)
 module.exports = {
   theme: {
     extend: {
@@ -281,17 +356,17 @@ module.exports = {
 }
 ```
 
-Import fonts in your layout:
+Import fonts in your layout (Next.js example):
 
 ```tsx
 // app/layout.tsx
 import { Inter, Poppins } from 'next/font/google'
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-sans' })
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
 const poppins = Poppins({ 
   weight: ['600', '700'], 
   subsets: ['latin'],
-  variable: '--font-heading',
+  variable: '--font-poppins',
 })
 
 export default function RootLayout({ children }) {
@@ -311,10 +386,26 @@ Use in components:
 
 ### Font Sizes
 
-Extend Tailwind's font scale:
+**Tailwind v4 (Default)**: Customize `--text-*` tokens in `@theme` inside `src/index.css` (Vite) or `app/globals.css` (Next.js):
+
+```css
+@theme {
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.25rem;    /* 20px */
+  --text-2xl: 1.5rem;    /* 24px */
+  --text-3xl: 1.875rem;  /* 30px */
+  --text-4xl: 2.25rem;   /* 36px */
+  --text-5xl: 3rem;      /* 48px */
+}
+```
+
+**Tailwind v3 Only**: Extend `fontSize` in `tailwind.config.js`:
 
 ```javascript
-// tailwind.config.js
+// Tailwind v3 only (tailwind.config.js)
 module.exports = {
   theme: {
     extend: {
@@ -340,32 +431,47 @@ module.exports = {
 
 ### Border Radius
 
-Customize roundedness globally:
+Customize roundedness globally in `src/index.css` (Vite) or `app/globals.css` (Next.js):
 
 ```css
-/* globals.css */
+/* src/index.css (Vite) or app/globals.css (Next.js) */
 :root {
-  --radius: 0.5rem;  /* Default (8px) */
-  
-  /* More rounded */
-  --radius: 1rem;    /* 16px */
-  
-  /* Sharp edges */
-  --radius: 0;       /* No rounding */
-  
-  /* Very rounded */
-  --radius: 1.5rem;  /* 24px */
+  --radius: 0.625rem;  /* Default (10px) */
+
+  /* Examples:
+     --radius: 1rem;    (more rounded, 16px)
+     --radius: 0;       (sharp edges)
+     --radius: 1.5rem;  (very rounded, 24px)
+  */
+}
+
+/* Tailwind v4 exposes derived radius utilities via @theme inline */
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
 }
 ```
 
-This affects all components using `rounded-lg`, `rounded-md`, `rounded-sm`.
+This affects all components using `rounded-xl`, `rounded-lg`, `rounded-md`, `rounded-sm`.
 
 ### Custom Spacing
 
-Extend Tailwind's spacing scale:
+**Tailwind v4 (Default)**: Tailwind v4 derives spacing dynamically from `--spacing` (so `w-72`, `p-84`, `gap-96` work automatically), and you can define named spacing tokens in `@theme`:
+
+```css
+/* src/index.css (Vite) or app/globals.css (Next.js) */
+@theme {
+  --spacing-sidebar: 18rem;
+  --spacing-section: 5rem;
+}
+```
+
+**Tailwind v3 Only**: Extend `spacing` in `tailwind.config.js`:
 
 ```javascript
-// tailwind.config.js
+// Tailwind v3 only (tailwind.config.js)
 module.exports = {
   theme: {
     extend: {
@@ -383,8 +489,29 @@ module.exports = {
 
 ### Adjusting Existing Animations
 
+**Tailwind v4 (Default)**: Define `@keyframes` and `--animate-*` tokens in `@theme` inside `src/index.css` (Vite) or `app/globals.css` (Next.js):
+
+```css
+@theme {
+  --animate-accordion-down: accordion-down 0.15s ease-out;
+  --animate-accordion-up: accordion-up 0.15s ease-out;
+}
+
+@keyframes accordion-down {
+  from { height: 0; }
+  to { height: var(--radix-accordion-content-height); }
+}
+
+@keyframes accordion-up {
+  from { height: var(--radix-accordion-content-height); }
+  to { height: 0; }
+}
+```
+
+**Tailwind v3 Only** (`tailwind.config.js`):
+
 ```javascript
-// tailwind.config.js
+// Tailwind v3 only (tailwind.config.js)
 module.exports = {
   theme: {
     extend: {
@@ -410,8 +537,30 @@ module.exports = {
 
 ### Adding New Animations
 
+**Tailwind v4 (Default)**:
+
+```css
+/* src/index.css (Vite) or app/globals.css (Next.js) */
+@theme {
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-slide-in-bottom: slide-in-bottom 0.3s ease-out;
+}
+
+@keyframes fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes slide-in-bottom {
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0); }
+}
+```
+
+**Tailwind v3 Only** (`tailwind.config.js`):
+
 ```javascript
-// tailwind.config.js
+// Tailwind v3 only (tailwind.config.js)
 module.exports = {
   theme: {
     extend: {
@@ -447,8 +596,8 @@ Structure your customizations:
 
 ```
 src/
+├── index.css                # Global CSS, @theme inline & CSS variables (or app/globals.css in Next.js)
 ├── styles/
-│   ├── globals.css          # CSS variables & base styles
 │   ├── themes/
 │   │   ├── default.css      # Default theme
 │   │   └── brand.css        # Brand-specific overrides
@@ -501,7 +650,7 @@ import { designTokens } from "@/lib/design-tokens"
 
 1. **Don't modify `components/ui/` files directly**: Create wrapper components instead
 2. **Use CSS variables for theming**: Easier to maintain and switch themes
-3. **Leverage Tailwind's `extend`**: Don't replace defaults, extend them
+3. **Extend, don't replace defaults**: Add custom tokens via `@theme` in Tailwind v4 (or `theme.extend` in Tailwind v3)
 4. **Keep variants in component files**: Co-locate variant logic with components
 5. **Test dark mode**: Ensure all customizations work in both themes
 6. **Document custom variants**: Add comments for custom additions

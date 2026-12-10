@@ -41,19 +41,19 @@ shadcn/ui is a collection of beautifully designed, accessible, and customizable 
 
 ```text
 skills/shadcn-ui/
-├── SKILL.md              — Core instructions & workflow
-├── README.md             — This file
-├── examples/             — Example implementations
-│   ├── form-pattern.tsx       — Form with validation
-│   ├── data-table.tsx         — Advanced table with sorting
-│   └── auth-layout.tsx        — Authentication flow
-├── resources/            — Reference documentation
-│   ├── setup-guide.md         — Project initialization
-│   ├── component-catalog.md   — Component reference
-│   ├── customization-guide.md — Theming patterns
-│   └── migration-guide.md     — Migration from other libraries
-└── scripts/              — Utility scripts
-    └── verify-setup.sh        — Validate project configuration
+├── SKILL.md              - Core instructions & workflow
+├── README.md             - This file
+├── examples/             - Example implementations
+│   ├── form-pattern.tsx       - Form with validation
+│   ├── data-table.tsx         - Advanced table with sorting
+│   └── auth-layout.tsx        - Authentication flow
+├── resources/            - Reference documentation
+│   ├── setup-guide.md         - Project initialization
+│   ├── component-catalog.md   - Component reference
+│   ├── customization-guide.md - Theming patterns
+│   └── migration-guide.md     - Migration from other libraries
+└── scripts/              - Utility scripts
+    └── verify-setup.sh        - Validate project configuration
 ```
 
 ## How It Works
@@ -89,7 +89,7 @@ When activated, the agent follows this workflow:
 
 Your project should have:
 - **React 18+**
-- **Tailwind CSS 3.0+**
+- **Tailwind CSS 4.0+** (default for new projects; v3.0+ supported for legacy projects)
 - **TypeScript** (recommended)
 - **Node.js 18+**
 
@@ -98,12 +98,18 @@ Your project should have:
 ### For New Projects
 
 ```bash
-# Create Next.js project with shadcn/ui
-npx create-next-app@latest my-app
-cd my-app
-npx shadcn@latest init
+# Interactive scaffold (Tailwind v4 by default)
+npx shadcn@latest create
+
+# Non-interactive scaffold (recommended for coding agents / scripts)
+# Vite + React (Radix UI, Nova preset)
+npx -y shadcn@latest create -t vite -b radix -p nova -n my-app --no-monorepo -y
+
+# Next.js (Radix UI, Nova preset)
+npx -y shadcn@latest create -t next -b radix -p nova -n my-app --no-monorepo -y
 
 # Add components
+cd my-app
 npx shadcn@latest add button
 npx shadcn@latest add card
 ```
@@ -145,14 +151,23 @@ Plus complete **Blocks** like:
 ## Customization Approach
 
 ### Theme-Level Customization
-Modify CSS variables in `globals.css`:
+
+On **Tailwind v4 (default)**, edit your CSS entry file (`src/index.css` for Vite, `app/globals.css` for Next.js) using full CSS color values (`oklch(...)`, `hsl(...)`, or hex) mapped through `@theme inline`:
+
 ```css
 :root {
-  --primary: 221.2 83.2% 53.3%;
-  --secondary: 210 40% 96.1%;
-  /* ... */
+  --primary: oklch(0.546 0.245 262.881);
+  --secondary: oklch(0.968 0.007 247.896);
+  /* Full hsl(...) or hex values also work, e.g. hsl(221.2 83.2% 53.3%) or #2563eb */
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-secondary: var(--secondary);
 }
 ```
+
+> **Warning (Tailwind v4):** Do not paste bare HSL triplets (such as `--primary: 221.2 83.2% 53.3%;`) into a Tailwind v4 stylesheet. Because `@theme inline` maps `--color-primary: var(--primary)` directly, bare triplets silently compute to `transparent` (`rgba(0, 0, 0, 0)`) while `tsc` and builds still pass with no warnings. Bare HSL triplets are **Tailwind v3 only**, where `tailwind.config.*` wraps them in `hsl(var(--...))`.
 
 ### Component-Level Customization
 Components use `class-variance-authority` for variants:
@@ -206,7 +221,7 @@ This skill leverages shadcn MCP server capabilities:
 3. **Use the CLI**: Let `shadcn add` handle dependencies and updates
 4. **Maintain consistency**: Use the `cn()` utility for all class merging
 5. **Respect accessibility**: Preserve ARIA attributes and keyboard handlers
-6. **Test responsiveness**: shadcn components are responsive by default—keep it that way
+6. **Test responsiveness**: shadcn components are responsive by default, keep it that way
 
 ## Troubleshooting
 
@@ -223,9 +238,9 @@ Check your `tsconfig.json` includes path aliases:
 ```
 
 ### Styles not applying
-- Import `globals.css` in your root layout
-- Verify Tailwind config includes component paths
-- Check CSS variable definitions match component expectations
+- Import your global CSS file (`src/index.css` for Vite, `app/globals.css` for Next.js) in your app entry point / root layout
+- On Tailwind v4, ensure `@import "tailwindcss";` and `@theme inline` are present (no `tailwind.config.js` is used) and that `:root` / `.dark` define full CSS color values (`oklch(...)`, `hsl(...)`, or hex) rather than bare HSL triplets
+- On **Tailwind v3 only**, verify `tailwind.config.*` includes your component `content` paths and wraps variables in `hsl(var(--...))`
 
 ### TypeScript errors
 - Ensure all Radix UI peer dependencies are installed

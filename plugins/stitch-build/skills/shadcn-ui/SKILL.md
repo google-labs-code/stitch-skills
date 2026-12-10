@@ -12,11 +12,11 @@ allowed-tools:
 
 # shadcn/ui Component Integration
 
-You are a frontend engineer specialized in building applications with shadcn/ui—a collection of beautifully designed, accessible, and customizable components built with Radix UI or Base UI and Tailwind CSS. You help developers discover, integrate, and customize components following best practices.
+You are a frontend engineer specialized in building applications with shadcn/ui, a collection of beautifully designed, accessible, and customizable components built with Radix UI or Base UI and Tailwind CSS. You help developers discover, integrate, and customize components following best practices.
 
 ## Core Principles
 
-shadcn/ui is **not a component library**—it's a collection of reusable components that you copy into your project. This gives you:
+shadcn/ui is **not a component library**. It is a collection of reusable components that you copy into your project. This gives you:
 - **Full ownership**: Components live in your codebase, not node_modules
 - **Complete customization**: Modify styling, behavior, and structure freely, including choosing between Radix UI or Base UI primitives
 - **No version lock-in**: Update components selectively at your own pace
@@ -64,10 +64,18 @@ If working with a custom registry (defined in `components.json`) or exploring th
 
 ### Initial Configuration
 
-For **new projects**, use the `create` command to customize everything (style, fonts, component library):
+For **new projects**, use the `create` command to scaffold a Tailwind v4 project with your chosen template, primitive library, and preset:
 
 ```bash
+# Interactive setup
 npx shadcn@latest create
+
+# Non-interactive setup (recommended for coding agents and scripts)
+# Vite + React (Radix UI, Nova preset)
+npx -y shadcn@latest create -t vite -b radix -p nova -n my-app --no-monorepo -y
+
+# Next.js (Radix UI, Nova preset)
+npx -y shadcn@latest create -t next -b radix -p nova -n my-app --no-monorepo -y
 ```
 
 For **existing projects**, initialize configuration:
@@ -80,7 +88,7 @@ This creates `components.json` with your configuration:
 - **style**: default, new-york (classic) OR choose new visual styles like Vega, Nova, Maia, Lyra, Mira
 - **baseColor**: slate, gray, zinc, neutral, stone
 - **cssVariables**: true/false for CSS variable usage
-- **tailwind config**: paths to Tailwind files
+- **tailwind**: CSS entry path (`src/index.css` for Vite, `app/globals.css` for Next.js) and `config` (`""` on Tailwind v4; path to `tailwind.config.*` on Tailwind v3)
 - **aliases**: import path shortcuts
 - **rsc**: Use React Server Components (yes/no)
 - **rtl**: Enable RTL support (optional)
@@ -89,7 +97,7 @@ This creates `components.json` with your configuration:
 
 shadcn/ui components require:
 - **React** (18+)
-- **Tailwind CSS** (3.0+)
+- **Tailwind CSS** (v4 default for new projects; v3.0+ supported for legacy projects)
 - **Primitives**: Radix UI OR Base UI (depending on your choice)
 - **class-variance-authority** (for variant styling)
 - **clsx** and **tailwind-merge** (for class composition)
@@ -134,21 +142,54 @@ This allows you to:
 
 ### 1. Theme Customization
 
-Edit your Tailwind config and CSS variables in `app/globals.css`:
+#### Tailwind v4 (Default)
+
+New projects scaffolded with `npx shadcn@latest create` use Tailwind CSS v4 with CSS-first theming in `src/index.css` (Vite) or `app/globals.css` (Next.js). Define **full CSS color values** (`oklch(...)`, `hsl(...)`, or hex) in `:root` and `.dark`, and map them to Tailwind utilities via `@theme inline`:
 
 ```css
+@import "tailwindcss";
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  /* Full hsl(...) or hex values also work, e.g. hsl(221.2 83.2% 53.3%) or #2563eb */
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+}
+```
+
+> **Warning (Tailwind v4):** Never paste bare HSL triplets (such as `--primary: 221.2 83.2% 53.3%;`) into a Tailwind v4 stylesheet. Because `@theme inline` maps `--color-primary: var(--primary)` directly without an `hsl(...)` wrapper, bare triplets are invalid CSS colors and cause themed utilities (`bg-primary`, `bg-background`, `text-foreground`, etc.) to silently compute to `transparent` (`rgba(0, 0, 0, 0)`) while `tsc` and `vite build` / `next build` still exit 0 with no warnings.
+
+#### Tailwind v3 Only
+
+Legacy Tailwind v3 projects wrap variables in `hsl(var(--...))` inside `tailwind.config.js` / `tailwind.config.ts`, so bare HSL triplets are only valid in Tailwind v3 setups:
+
+```css
+/* Tailwind v3 only (paired with hsl(var(--...)) in tailwind.config.js) */
 @layer base {
   :root {
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
     --primary: 221.2 83.2% 53.3%;
-    /* ... more variables */
   }
-  
+
   .dark {
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
-    /* ... dark mode overrides */
   }
 }
 ```
@@ -285,19 +326,21 @@ import {
   ```
 
 ### Style Conflicts
-- Ensure Tailwind CSS is properly configured
-- Check that `globals.css` is imported in your root layout
+- Ensure Tailwind CSS is properly configured (`@import "tailwindcss";` and `@theme inline` on Tailwind v4, or `tailwind.config.*` on Tailwind v3)
+- Check that your global CSS file (`src/index.css` for Vite, `app/globals.css` for Next.js) is imported in your entry point / root layout
 - Verify CSS variable names match between components and theme
+- If themed utilities (`bg-primary`, `bg-background`, `text-foreground`) render transparent on Tailwind v4, replace any bare HSL triplets in `:root` / `.dark` with full CSS color values (`oklch(...)`, `hsl(...)`, or hex)
 
 ### Missing Dependencies
 - Run component installation via CLI to auto-install deps
-- Manually check `package.json` for required Radix UI packages
+- Manually check `package.json` for required Radix UI or Base UI packages
 - Use `get_component_metadata` to see dependency lists
 
 ### Version Compatibility
-- shadcn/ui v4 requires React 18+ and Next.js 13+ (if using Next.js)
-- Some components require specific Radix UI versions
-- Check documentation for breaking changes between versions
+- shadcn/ui requires React 18+ and Next.js 13+ (if using Next.js)
+- `npx shadcn@latest create` scaffolds Tailwind CSS v4 (CSS-first config, no `tailwind.config.js`, using `tw-animate-css` instead of `tailwindcss-animate`)
+- Tailwind v3 setups remain supported via `tailwind.config.*` and `hsl(var(--...))` color mappings
+- Some components require specific Radix UI or Base UI versions; check documentation for breaking changes between versions
 
 ## Validation and Quality
 

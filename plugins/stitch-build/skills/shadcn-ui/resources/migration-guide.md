@@ -139,11 +139,18 @@ const theme = createTheme({
   <App />
 </ThemeProvider>
 
-// shadcn/ui
-// Edit globals.css
+// shadcn/ui (Tailwind v4 default)
+// Edit src/index.css (Vite) or app/globals.css (Next.js)
 :root {
-  --primary: 215 100% 50%;
+  --primary: oklch(0.57 0.19 255); /* or hsl(210 79% 46%) / #1976d2 */
 }
+
+@theme inline {
+  --color-primary: var(--primary);
+}
+// Note: Bare HSL triplets (e.g. --primary: 215 100% 50%;) are Tailwind v3 only
+// (paired with hsl(var(--primary)) in tailwind.config.*). On Tailwind v4, bare
+// triplets silently compute to transparent while builds still pass.
 ```
 
 **4. Styling Approach**
@@ -417,9 +424,8 @@ toast({
 ### 1. Not Setting Up Tailwind Properly
 
 shadcn/ui requires Tailwind. Ensure:
-- `tailwind.config.js` includes correct content paths
-- CSS variables are defined in `globals.css`
-- Tailwind plugins are installed (e.g., `tailwindcss-animate`)
+- **Tailwind v4 (default)**: Your global CSS (`src/index.css` for Vite, `app/globals.css` for Next.js) includes `@import "tailwindcss";`, `@theme inline` mapping `--color-*` to `var(--*)`, full CSS color values (`oklch(...)`, `hsl(...)`, or hex; never bare HSL triplets) in `:root` and `.dark`, and `tw-animate-css` if animations are used
+- **Tailwind v3 only**: `tailwind.config.js` includes correct `content` paths and `hsl(var(--...))` mappings, bare HSL CSS variables are defined in `globals.css`, and `tailwindcss-animate` is installed
 
 ### 2. Forgetting Path Aliases
 
