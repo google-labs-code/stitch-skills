@@ -98,28 +98,37 @@ design system in Stitch.
 
 ### V1 (`/mcp/v1` — Two-Step Design System Creation)
 
-1. **Upload `DESIGN.md`**:
-   - **Option A (Recommended - Uploader Script)**: Use the `upload-to-stitch` Python script which natively handles `.md` files. It base64-encodes the markdown file in-process and sends it to the `/v1/projects/{projectId}/screens:batchCreate` endpoint, bypassing output token limits.
-     ```bash
-     python3 <UPLOAD_TO_STITCH_SKILL_DIR>/scripts/upload_to_stitch.py \
-       --project-id <PROJECT_ID> \
-       --file-path /path/to/DESIGN.md \
-       --api-key <API_KEY> \
-       --generated-by <GENERATED_BY>
-     ```
-     Replace `<UPLOAD_TO_STITCH_SKILL_DIR>` with the absolute path to the
-     installed `upload-to-stitch` skill directory (sibling to this skill's
-     directory, or `plugins/stitch-design/skills/upload-to-stitch` in a repo
-     clone). Do not assume a `stitch-skills/` checkout in the current working
-     directory.
-     Set `<GENERATED_BY>` to identify the skill or tool that produced the
-     `DESIGN.md`. Use the calling skill name when invoked from another skill
-     (e.g. `stitch::code-to-design`), or the agent/tool name for standalone
-     use (e.g. `Gemini`, `Claude Code`). If omitted, the script defaults to
-     `UserUploadedDesignMd`.
+1. **Upload `DESIGN.md` with the uploader script**: Use the `upload-to-stitch`
+   Python script which natively handles `.md` files. It base64-encodes the
+   markdown file in-process and sends it to the
+   `/v1/projects/{projectId}/screens:batchCreate` endpoint, bypassing output
+   token limits.
+   ```bash
+   python3 <UPLOAD_TO_STITCH_SKILL_DIR>/scripts/upload_to_stitch.py \
+     --project-id <PROJECT_ID> \
+     --file-path /path/to/DESIGN.md \
+     --api-key <API_KEY> \
+     --generated-by <GENERATED_BY>
+   ```
+   Replace `<UPLOAD_TO_STITCH_SKILL_DIR>` with the absolute path to the
+   installed `upload-to-stitch` skill directory (sibling to this skill's
+   directory, or `plugins/stitch-design/skills/upload-to-stitch` in a repo
+   clone). Do not assume a `stitch-skills/` checkout in the current working
+   directory.
+   Set `<GENERATED_BY>` to identify the skill or tool that produced the
+   `DESIGN.md`. Use the calling skill name when invoked from another skill
+   (e.g. `stitch::code-to-design`), or the agent/tool name for standalone
+   use (e.g. `Gemini`, `Claude Code`). If omitted, the script defaults to
+   `UserUploadedDesignMd`.
 
-     This returns the `sourceScreen` ID and the `screenInstance` ID.
-   - **Option B (Direct MCP Tool)**: If the `DESIGN.md` is small (under ~5KB), you can call the `upload_design_md` MCP tool directly, passing the base64-encoded design markdown content as `designMdBase64`.
+   This returns the `sourceScreen` ID and the `screenInstance` ID.
+
+   > [!WARNING]
+   > Do **not** call the `upload_design_md` MCP tool directly. Its
+   > `outputSchema` references `#/$defs/ScreenInstance` without defining
+   > `$defs`, so strict MCP clients reject the tool before it runs (see
+   > [issue #90](https://github.com/google-labs-code/stitch-skills/issues/90)).
+   > The uploader script above avoids the broken tool.
 2. **Create Design System**: Call the `create_design_system_from_design_md` tool immediately after the upload, passing the `projectId` and the `selectedScreenInstance` (containing the `id` and `sourceScreen` returned from the upload step).
 
 Once saved, Stitch holds the design tokens at the project level — you do NOT

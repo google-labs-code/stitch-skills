@@ -69,10 +69,13 @@ Applies `DESIGN.md` to one or more screens via the hosted Stitch design agent. P
 Uploads a `DESIGN.md` file to a project via the `BatchCreateScreens` endpoint.
 This is the first step in creating a design system from a markdown file.
 
-> [!NOTE]
-> Use the `upload-to-stitch` skill's script instead of the `upload_design_md`
-> MCP tool. The script handles base64 encoding in-process, avoiding the model's
-> output token limit.
+> [!WARNING]
+> Do **not** call the `upload_design_md` MCP tool directly. Its `outputSchema`
+> references `#/$defs/ScreenInstance` without defining `$defs`, so strict MCP
+> clients reject the tool before it runs (see
+> [issue #90](https://github.com/google-labs-code/stitch-skills/issues/90)).
+> Use the `upload-to-stitch` script instead; it also handles base64 encoding
+> in-process, avoiding the model's output token limit.
 
 ```bash
 python3 <UPLOAD_TO_STITCH_SKILL_DIR>/scripts/upload_to_stitch.py \
