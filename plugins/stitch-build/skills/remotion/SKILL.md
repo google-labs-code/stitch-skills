@@ -264,7 +264,7 @@ Add narration to the walkthrough:
 
 Extract text from Stitch HTML code for automatic annotations:
 
-1. Call `[stitch_prefix]:download_file` with `htmlCode.name` for each screen to retrieve its `html` content
+1. Call `[stitch_prefix]:file_get` (V2, passing each screen's `sourceUri` in `paths`) or `[stitch_prefix]:download_file` (V1, passing `htmlCode.name`) to retrieve each screen's HTML content
 2. Parse HTML to extract key text elements (headings, buttons, labels)
 3. Generate automatic callouts for important UI elements
 4. Add to composition as timed text overlays
@@ -335,7 +335,7 @@ Show step-by-step user journey:
 
 | Issue | Solution |
 |-------|----------|
-| **Blurry screenshots** | Use `[stitch_prefix]:download_file` with `screenshot.name` to retrieve full-resolution PNGs (do not fetch thumbnail URLs) |
+| **Blurry screenshots** | Use `[stitch_prefix]:file_get` (V2, passing the image `sourceUri` in `paths`) or `[stitch_prefix]:download_file` (V1, passing `screenshot.name`) to retrieve full-resolution PNGs (do not fetch thumbnail URLs) |
 | **Misaligned text** | Verify screen dimensions match composition size; adjust text positioning based on actual screen size |
 | **Choppy animations** | Increase frame rate to 60fps; use proper spring configurations with appropriate damping |
 | **Remotion build fails** | Check Node version compatibility; ensure all dependencies are installed; review Remotion docs |
