@@ -173,8 +173,8 @@ rm -rf "$WORK_DIR"
 The script only accepts `http:` and `https:` URLs, launches Chrome with
 its sandbox enabled (falling back to `--no-sandbox` only if the sandboxed
 launch fails, e.g. in a container), always closes the browser, and
-normalizes every color to `#rrggbb` hex, including modern `oklch()` and
-`color()` values. The screenshot at `.stitch/live-url-screenshot.png` is a
+normalizes every color to `#rrggbb` hex, including modern `oklch()`,
+`lab()`, `lch()` and `color()` values. The screenshot at `.stitch/live-url-screenshot.png` is a
 working artifact for Phase 2: delete it once the DESIGN.md is written if
 the user does not want to keep it.
 

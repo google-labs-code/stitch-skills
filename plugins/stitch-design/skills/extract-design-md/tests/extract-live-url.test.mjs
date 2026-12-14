@@ -78,6 +78,45 @@ test('normalizeColor converts display-p3 colors instead of dropping them', () =>
   assert.ok(r > 200 && g < 110 && b < 110, `expected a red, got ${red}`);
 });
 
+test('normalizeColor converts lab, lch and other color() spaces Chrome keeps in computed styles', () => {
+  // Reference values are Chrome's own sRGB conversions of the same inputs.
+  assert.equal(normalizeColor('lab(29.2345 39.3825 20.0664)'), '#7d2329');
+  assert.equal(normalizeColor('lab(40 60 -50)'), '#9926b2');
+  assert.equal(normalizeColor('lab(5 0 0)'), '#111111');
+  assert.equal(normalizeColor('lab(100% 0 0)'), '#ffffff');
+  assert.equal(normalizeColor('lch(52.2345 72.2 56.2)'), '#c65d06');
+  assert.equal(normalizeColor('lch(97 2 90)'), '#f8f6f2');
+  assert.equal(normalizeColor('lch(50 150 0.25turn)'), '#8f7500');
+  assert.equal(normalizeColor('lab(50 40 59 / 0)'), null);
+  assert.equal(normalizeColor('color(srgb-linear 0.2 0.4 0.6)'), '#7caacb');
+  assert.equal(normalizeColor('color(xyz-d65 0.2 0.3 0.4)'), '#00a7a4');
+  assert.equal(normalizeColor('color(xyz 0.2 0.3 0.4)'), '#00a7a4');
+  assert.equal(normalizeColor('color(xyz-d50 0.2 0.3 0.4)'), '#00a8bd');
+  assert.equal(normalizeColor('color(a98-rgb 1 0 0)'), null);
+});
+
+test('assembleResult keeps lab and lch page colors instead of dropping them', () => {
+  const result = assembleResult({
+    title: 'Lab',
+    bodyText: { color: 'lab(95 0 0)' },
+    backgroundCandidates: ['lch(10 2 90)', 'rgba(0, 0, 0, 0)'],
+    h1: null,
+    h2: null,
+    link: null,
+    buttons: [{ 'background-color': 'lab(40 60 -50)', color: 'lab(100 0 0)', inMain: true, area: 4000 }],
+    cards: [],
+    spacingSamples: [],
+    customProps: {},
+    logo: null,
+    ogImage: null,
+  });
+  assert.equal(result.colorScheme, 'dark');
+  assert.equal(result.body.color, normalizeColor('lab(95 0 0)'));
+  assert.equal(result.body['background-color'], normalizeColor('lch(10 2 90)'));
+  assert.equal(result.button['background-color'], '#9926b2');
+  assert.equal(result.button.color, '#ffffff');
+});
+
 test('normalizeColor composites partial alpha over the backdrop', () => {
   assert.equal(normalizeColor('rgba(0, 0, 0, 0.01)'), '#fcfcfc');
   assert.equal(normalizeColor('rgba(255, 0, 0, 0.5)'), '#ff8080');
