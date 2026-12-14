@@ -26,7 +26,7 @@ The Build Loop pattern enables continuous, autonomous website development throug
 **Required:**
 - Access to the Stitch MCP Server
 - A Stitch project (existing or will be created)
-- A `.stitch/DESIGN.md` file (generate one using the `design-md` skill if needed)
+- A `.stitch/DESIGN.md` file with Section 6 ("Design System Notes for Stitch Generation") — generate or refresh one using the `design-md` skill if needed
 - A `.stitch/SITE.md` file documenting the site vision and roadmap
 
 **Optional:**
@@ -43,7 +43,7 @@ page: about
 A page describing how jules.top tracking works.
 
 **DESIGN SYSTEM (REQUIRED):**
-[Copy from .stitch/DESIGN.md Section 6]
+[Copy the complete Section 6 block from .stitch/DESIGN.md verbatim]
 
 **Page Structure:**
 1. Header with navigation
@@ -53,7 +53,7 @@ A page describing how jules.top tracking works.
 
 **Critical rules:**
 - The `page` field in YAML frontmatter determines the output filename
-- The prompt content must include the design system block from `.stitch/DESIGN.md`
+- The prompt content must include the complete design system block from `.stitch/DESIGN.md`
 - You MUST update this file before completing your work to continue the loop
 
 ## Execution Protocol
@@ -133,13 +133,15 @@ Modify `.stitch/SITE.md`:
    - Check `.stitch/SITE.md` Section 5 (Roadmap) for pending items
    - If empty, pick from Section 6 (Creative Freedom)
    - Or invent something new that fits the site vision
-2. **Prepare the prompt body.** Give `enhance-prompt` the selected page idea and the design system from Section 6 of `.stitch/DESIGN.md`.
+2. **Prepare the prompt body.** Give `enhance-prompt` the selected page idea and the complete design system from Section 6 of `.stitch/DESIGN.md`.
    Ask for the enhanced prompt as text, with a one-line page description and a numbered page structure.
    If `enhance-prompt` is unavailable, draft those parts directly.
 3. **Write `.stitch/next-prompt.md`.** Put the selected page slug in the YAML `page` field.
-   Between the description and the page structure, include exactly one design system block copied from Section 6.
+   Between the description and the page structure, include exactly one design system block copied verbatim from Section 6.
+   Copy every token — colors, typography, spacing, shape, shadows, layout, and section order. Do not summarize it or copy only the colors.
+   If Section 6 is missing, generate it with the `design-md` skill before continuing.
 
-For example, suppose the roadmap calls for earned badges and milestone progress, and Section 6 supplies the two colors below.
+For example, suppose the roadmap calls for earned badges and milestone progress, and Section 6 supplies the tokens below.
 
 ```markdown
 ---
@@ -148,8 +150,18 @@ page: achievements
 A developer achievements dashboard showing earned badges and the next milestone.
 
 **DESIGN SYSTEM (REQUIRED):**
-- Background: Charcoal (#0f1419)
-- Accent: Teal (#2dd4bf)
+- Platform: Web, Desktop-first
+- Theme: Dark, minimal, data-focused
+- Background: Charcoal (#0f1419) — `bg-background`
+- Accent: Teal (#2dd4bf) — `bg-primary` / `text-primary`
+- Text Primary: White (#ffffff) — `text-foreground`
+- Font: Clean sans-serif — `font-sans`
+- Type Scale: H1 `text-4xl`, H2 `text-3xl`, body `text-base`
+- Shape: Buttons `rounded-lg`, cards `rounded-xl`
+- Shadows: `shadow-sm` on hover
+- Spacing: Cards `p-6`, sections `py-20`
+- Layout: `max-w-7xl mx-auto`, `grid-cols-1 md:grid-cols-2 lg:grid-cols-3`
+- Section Order: Header → Summary → Badge Grid → Progress → Footer
 
 **Page Structure:**
 1. Header with the page title and a link back to the dashboard.
@@ -248,14 +260,15 @@ The skill is orchestration-agnostic — focus on the pattern, not the trigger me
 This skill works best with the `design-md` skill:
 
 1. **First time setup**: Generate `.stitch/DESIGN.md` using the `design-md` skill from an existing Stitch screen
-2. **Every iteration**: Copy Section 6 ("Design System Notes for Stitch Generation") into your baton prompt
-3. **Consistency**: All generated pages will share the same visual language
+2. **Every iteration**: Copy the complete Section 6 ("Design System Notes for Stitch Generation") into your baton prompt, including Tailwind-aligned colors, typography, spacing, shape, shadows, and layout tokens
+3. **Consistency**: All generated pages will share the same visual language and page structure
 
 ## Common Pitfalls
 
 - ❌ Forgetting to update `.stitch/next-prompt.md` (breaks the loop)
 - ❌ Recreating a page that already exists in the sitemap
 - ❌ Not including the design system block from `.stitch/DESIGN.md` in the prompt
+- ❌ Copying only colors from Section 6 instead of the complete design system block (breaks layout consistency)
 - ❌ Leaving placeholder links (`href="#"`) instead of wiring real navigation
 - ❌ Forgetting to persist `.stitch/metadata.json` after creating a new project
 

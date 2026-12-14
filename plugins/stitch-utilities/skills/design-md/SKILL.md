@@ -67,6 +67,7 @@ Identify the key colors in the system. For each color, provide:
 - A descriptive, natural language name that conveys its character (e.g., "Deep Muted Teal-Navy")
 - The specific hex code in parentheses for precision (e.g., "#294056")
 - Its specific functional role (e.g., "Used for primary actions")
+- The Tailwind token or utility that implements it (e.g., `bg-primary`)
 
 ### 4. Translate Geometry & Shape (CSS/Tailwind)
 Convert technical `border-radius` and layout values into physical descriptions:
@@ -77,11 +78,20 @@ Convert technical `border-radius` and layout values into physical descriptions:
 ### 5. Describe Depth & Elevation
 Explain how the UI handles layers. Describe the presence and quality of shadows (e.g., "Flat," "Whisper-soft diffused shadows," or "Heavy, high-contrast drop shadows").
 
+### 6. Extract Tailwind-Compatible Tokens
+Stitch generates Tailwind-based layouts, so every design decision must map to a concrete Tailwind token or class. Extract and document:
+- **Colors:** Semantic roles mapped to theme tokens (e.g., `bg-background`, `text-foreground`, `bg-primary`, `text-muted-foreground`).
+- **Typography:** Font families mapped to `font-sans`/`font-serif`/`font-mono`, plus the exact text scale used for each heading and body level (e.g., `text-4xl`, `text-base`, `leading-relaxed`).
+- **Spacing:** The base spacing unit and recurring padding/gap values expressed as Tailwind steps (e.g., `p-6`, `gap-8`, `py-20`).
+- **Shape:** Border radii expressed as Tailwind classes (e.g., `rounded-lg`, `rounded-xl`, `rounded-full`).
+- **Elevation:** Shadows expressed as Tailwind classes (e.g., `shadow-sm`, `shadow-md`).
+- **Layout:** Container width, grid columns, breakpoints, and section order expressed as Tailwind classes (e.g., `max-w-7xl mx-auto`, `grid-cols-1 md:grid-cols-2 lg:grid-cols-4`, `gap-6`).
+
 ## Output Guidelines
 
-- **Language:** Use descriptive design terminology and natural language exclusively
+- **Language:** Use descriptive design terminology and natural language, paired with the corresponding Tailwind token/class
 - **Format:** Generate a clean Markdown file following the structure below
-- **Precision:** Include exact hex codes for colors while using descriptive names
+- **Precision:** Include exact hex codes for colors, Tailwind classes for layout and spacing, and descriptive names for both
 - **Context:** Explain the "why" behind design decisions, not just the "what"
 
 ## Output Format (DESIGN.md Structure)
@@ -94,18 +104,37 @@ Explain how the UI handles layers. Describe the presence and quality of shadows 
 (Description of the mood, density, and aesthetic philosophy.)
 
 ## 2. Color Palette & Roles
-(List colors by Descriptive Name + Hex Code + Functional Role.)
+(List colors by Descriptive Name + Hex Code + Functional Role + Tailwind token.)
 
 ## 3. Typography Rules
-(Description of font family, weight usage for headers vs. body, and letter-spacing character.)
+(Description of font family, weight usage for headers vs. body, letter-spacing character, and Tailwind text scale.)
 
 ## 4. Component Stylings
-* **Buttons:** (Shape description, color assignment, behavior).
-* **Cards/Containers:** (Corner roundness description, background color, shadow depth).
-* **Inputs/Forms:** (Stroke style, background).
+* **Buttons:** (Shape description, color assignment, behavior, Tailwind classes).
+* **Cards/Containers:** (Corner roundness description, background color, shadow depth, Tailwind classes).
+* **Inputs/Forms:** (Stroke style, background, Tailwind classes).
 
 ## 5. Layout Principles
-(Description of whitespace strategy, margins, and grid alignment.)
+(Description of whitespace strategy, margins, grid alignment, breakpoints, and Tailwind layout classes.)
+
+## 6. Design System Notes for Stitch Generation
+**Copy this block verbatim into every `.stitch/next-prompt.md` baton:**
+
+**DESIGN SYSTEM (REQUIRED):**
+- Platform: [Web/Mobile], [Desktop/Mobile]-first
+- Theme: [Light/Dark], [style descriptors]
+- Background: [Description] (#hex) — `bg-background`
+- Surface: [Description] (#hex) — `bg-card`
+- Primary Accent: [Description] (#hex) — `bg-primary` / `text-primary`
+- Text Primary: [Description] (#hex) — `text-foreground`
+- Text Secondary: [Description] (#hex) — `text-muted-foreground`
+- Font: [Description] — `font-sans`
+- Type Scale: [e.g., H1 `text-4xl`, H2 `text-3xl`, body `text-base`]
+- Shape: [e.g., buttons `rounded-lg`, cards `rounded-xl`]
+- Shadows: [e.g., `shadow-sm`, `shadow-md` on hover]
+- Spacing: [e.g., `p-6`, `gap-8`, sections `py-20`]
+- Layout: [e.g., `max-w-7xl mx-auto`, `grid-cols-1 md:grid-cols-2 lg:grid-cols-4`]
+- Section Order: [e.g., Header → Hero → Feature Grid → CTA → Footer]
 ```
 
 ## Usage Example
@@ -131,12 +160,14 @@ To use this skill for the Furniture Collection project:
 4. **Analyze and synthesize:**
    - Extract all relevant design tokens from the screen
    - Translate technical values into descriptive language
-   - Organize information according to the DESIGN.md structure
+   - Map each token to its Tailwind class or scale
+   - Organize information according to the DESIGN.md structure, including Section 6
 
 5. **Generate the file:**
    - Create `DESIGN.md` in the project directory
    - Follow the prescribed format exactly
    - Ensure all color codes are accurate
+   - Include a complete, copy-paste-ready Section 6 for the Build Loop
    - Use evocative, designer-friendly language
 
 ## Best Practices
@@ -146,6 +177,8 @@ To use this skill for the Furniture Collection project:
 - **Be Consistent:** Use the same terminology throughout the document
 - **Be Visual:** Help readers visualize the design through your descriptions
 - **Be Precise:** Include exact values (hex codes, pixel values) in parentheses after natural language descriptions
+- **Be Tailwind-Ready:** Pair every token with the Tailwind class or scale that Stitch should generate so layouts stay reproducible
+- **Be Complete:** Always emit Section 6 as a copy-paste-ready block; the Build Loop depends on it
 
 ## Tips for Success
 
@@ -160,5 +193,7 @@ To use this skill for the Furniture Collection project:
 - ❌ Using technical jargon without translation (e.g., "rounded-xl" instead of "generously rounded corners")
 - ❌ Omitting color codes or using only descriptive names
 - ❌ Forgetting to explain functional roles of design elements
+- ❌ Omitting Section 6 or leaving it as a partial summary of the design system
+- ❌ Describing layout or spacing without a corresponding Tailwind class or scale
 - ❌ Being too vague in atmosphere descriptions
 - ❌ Ignoring subtle design details like shadows or spacing patterns

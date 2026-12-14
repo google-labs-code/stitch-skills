@@ -91,14 +91,21 @@ Generate this using the `design-md` skill from an existing Stitch screen, or cre
 [Whitespace strategy, margins, grid alignment]
 
 ## 6. Design System Notes for Stitch Generation
-**Copy this block into every baton prompt:**
+**Copy this block verbatim into every baton prompt:**
 
 **DESIGN SYSTEM (REQUIRED):**
 - Platform: [Web/Mobile], [Desktop/Mobile]-first
 - Theme: [Dark/Light], [descriptors]
-- Background: [Description] (#hex)
-- Primary Accent: [Description] (#hex)
-- Text Primary: [Description] (#hex)
-- Font: [Description]
-- Layout: [Description]
+- Background: [Description] (#hex) — `bg-background`
+- Surface: [Description] (#hex) — `bg-card`
+- Primary Accent: [Description] (#hex) — `bg-primary` / `text-primary`
+- Text Primary: [Description] (#hex) — `text-foreground`
+- Text Secondary: [Description] (#hex) — `text-muted-foreground`
+- Font: [Description] — `font-sans`
+- Type Scale: [e.g., H1 `text-4xl`, H2 `text-3xl`, body `text-base`]
+- Shape: [e.g., buttons `rounded-lg`, cards `rounded-xl`]
+- Shadows: [e.g., `shadow-sm`, `shadow-md` on hover]
+- Spacing: [e.g., `p-6`, `gap-8`, sections `py-20`]
+- Layout: [e.g., `max-w-7xl mx-auto`, `grid-cols-1 md:grid-cols-2 lg:grid-cols-4`]
+- Section Order: [e.g., Header → Hero → Feature Grid → CTA → Footer]
 ```
