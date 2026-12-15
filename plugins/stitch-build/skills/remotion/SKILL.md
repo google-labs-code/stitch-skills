@@ -65,10 +65,11 @@ Check `list_tools` to see whether Stitch MCP exposes **V2** (`project_list`, `ca
 
 2. **Create new Remotion project** (if needed):
    ```bash
-   npm create video@latest -- --blank
+   npm create video@latest -- --yes --blank video
    ```
-   - Choose TypeScript template
-   - Set up in a dedicated `video/` directory
+   - `--yes` skips the interactive prompts, which is required when an agent runs this without a TTY (otherwise it exits 0 and creates nothing)
+   - `--blank` selects the blank TypeScript template, and `video` is the directory to create
+   - Add `--skills` to also install Remotion's agent skills
 
 3. **Install dependencies**:
    ```bash
