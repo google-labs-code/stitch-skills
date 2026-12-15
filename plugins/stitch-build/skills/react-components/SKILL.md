@@ -52,7 +52,10 @@ You are a frontend engineer focused on transforming designs into clean React cod
 
 > **GATE: Phase 2 is complete ONLY when `resources/style-guide.json` has been updated with tokens extracted from the current project's HTML `<head>`. Tokens from a previous project are NOT acceptable.**
 
-1. **Extract `tailwind.config`**: Open each downloaded HTML file and locate the `tailwind.config` object in the `<head>` `<script>` block. Extract:
+1. **Extract `tailwind.config`**: Open each downloaded HTML file and inspect its `<head>`:
+   - On **V2 (`/mcp/v2`)**, screens may reference an external config (e.g. `<script src="../../tailwind.config.js">`) instead of an inline `<script>` block. If referenced, fetch `tailwind.config.js` (and `DESIGN.md` if present) via `[prefix]:file_get`.
+   - Otherwise, locate the inline `tailwind.config` object in the `<head>` `<script>` block.
+   - Extract:
    - All color tokens
    - Font families
    - Spacing values
