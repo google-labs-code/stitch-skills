@@ -80,6 +80,63 @@ function displayP3ToHex(r, g, b) {
   );
 }
 
+const mul3 = (m, v) => m.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
+
+function xyzD65ToHex(x, y, z) {
+  return linearToHex(
+    ...mul3(
+      [
+        [3.2409699419045226, -1.537383177570094, -0.4986107602930034],
+        [-0.9692436362808796, 1.8759675015077202, 0.04155505740717559],
+        [0.05563007969699366, -0.20397695888897652, 1.0569715142428786],
+      ],
+      [x, y, z],
+    ),
+  );
+}
+
+function xyzD50ToHex(x, y, z) {
+  return xyzD65ToHex(
+    ...mul3(
+      [
+        [0.955473421488075, -0.02309845494876471, 0.06325924320057072],
+        [-0.0283697093338637, 1.0099953980813041, 0.021041441191917323],
+        [0.012314014864481998, -0.020507649298898964, 1.330365926242124],
+      ],
+      [x, y, z],
+    ),
+  );
+}
+
+function labToHex(L, a, b) {
+  const kappa = 24389 / 27;
+  const epsilon = 216 / 24389;
+  const fy = (L + 16) / 116;
+  const f = (t) => (t ** 3 > epsilon ? t ** 3 : (116 * t - 16) / kappa);
+  return xyzD50ToHex(
+    (f(fy + a / 500) * 0.3457) / 0.3585,
+    L > kappa * epsilon ? fy ** 3 : L / kappa,
+    (f(fy - b / 200) * (1 - 0.3457 - 0.3585)) / 0.3585,
+  );
+}
+
+const COLOR_SPACES = {
+  srgb: (r, g, b) => channelsToHex(r * 255, g * 255, b * 255),
+  'srgb-linear': linearToHex,
+  'display-p3': displayP3ToHex,
+  xyz: xyzD65ToHex,
+  'xyz-d65': xyzD65ToHex,
+  'xyz-d50': xyzD50ToHex,
+};
+
+// [lightness scale, chroma or a/b scale, converter] for 100% values per CSS Color 4.
+const LAB_SPACES = {
+  oklab: [1, 0.4, oklabToHex],
+  oklch: [1, 0.4, oklabToHex],
+  lab: [100, 125, labToHex],
+  lch: [100, 150, labToHex],
+};
+
 const num = (token, percentScale = null) => {
   const t = token.trim().toLowerCase();
   if (t === 'none') return 0;
@@ -109,23 +166,21 @@ function parseColor(value) {
     return alpha > 0 ? { hex: `#${h.slice(0, 6)}`, alpha } : null;
   }
 
-  const fn = v.match(/^(rgba?|oklch|oklab|color)\(([^)]*)\)$/);
+  const fn = v.match(/^(rgba?|oklch|oklab|lch|lab|color)\(([^)]*)\)$/);
   if (!fn) return null;
   const kind = fn[1];
 
   if (kind === 'color') {
-    const inner = fn[2].trim();
-    const space = inner.startsWith('display-p3') ? 'display-p3' : inner.startsWith('srgb') ? 'srgb' : null;
-    if (!space) return null;
-    const [mainPart, alphaPart] = inner.slice(space.length).split('/');
-    const comps = mainPart.split(/\s+/).filter(Boolean).map((p) => num(p, 1));
+    const [mainPart, alphaPart] = fn[2].split('/');
+    const [space, ...tokens] = mainPart.trim().split(/\s+/);
+    const convert = COLOR_SPACES[space];
+    if (!convert) return null;
+    const comps = tokens.map((p) => num(p, 1));
     const alpha = alphaPart !== undefined ? num(alphaPart, 1) : 1;
     if (comps.length < 3 || !comps.every(Number.isFinite) || !Number.isFinite(alpha) || alpha <= 0) {
       return null;
     }
-    const hexOut =
-      space === 'srgb' ? channelsToHex(...comps.slice(0, 3).map((c) => c * 255)) : displayP3ToHex(...comps.slice(0, 3));
-    return { hex: hexOut, alpha };
+    return { hex: convert(...comps.slice(0, 3)), alpha };
   }
 
   const parts = fn[2].split(/[\s,/]+/).filter(Boolean);
@@ -139,27 +194,24 @@ function parseColor(value) {
     return { hex: channelsToHex(...ch), alpha };
   }
 
-  if (kind === 'oklch' || kind === 'oklab') {
-    if (parts.length < 3) return null;
-    const L = num(parts[0], 1);
-    let hexOut;
-    if (kind === 'oklch') {
-      const C = num(parts[1], 0.4);
-      const H = parseHue(parts[2]);
-      if (![L, C, H].every(Number.isFinite)) return null;
-      const rad = (H * Math.PI) / 180;
-      hexOut = oklabToHex(L, C * Math.cos(rad), C * Math.sin(rad));
-    } else {
-      const a = num(parts[1], 0.4);
-      const b = num(parts[2], 0.4);
-      if (![L, a, b].every(Number.isFinite)) return null;
-      hexOut = oklabToHex(L, a, b);
-    }
-    if (hexOut.includes('NaN')) return null;
-    return { hex: hexOut, alpha };
+  if (parts.length < 3) return null;
+  const [lightnessScale, chromaScale, toHex] = LAB_SPACES[kind];
+  const L = num(parts[0], lightnessScale);
+  let hexOut;
+  if (kind.endsWith('ch')) {
+    const C = num(parts[1], chromaScale);
+    const H = parseHue(parts[2]);
+    if (![L, C, H].every(Number.isFinite)) return null;
+    const rad = (H * Math.PI) / 180;
+    hexOut = toHex(L, C * Math.cos(rad), C * Math.sin(rad));
+  } else {
+    const a = num(parts[1], chromaScale);
+    const b = num(parts[2], chromaScale);
+    if (![L, a, b].every(Number.isFinite)) return null;
+    hexOut = toHex(L, a, b);
   }
-
-  return null;
+  if (hexOut.includes('NaN')) return null;
+  return { hex: hexOut, alpha };
 }
 
 export function normalizeColor(value, backdrop = '#ffffff') {
