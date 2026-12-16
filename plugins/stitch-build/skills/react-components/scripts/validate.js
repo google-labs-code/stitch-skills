@@ -36,6 +36,19 @@ async function validateComponent(filePath) {
 
     const scanClassName = (node) => {
       if (!node || typeof node !== 'object') return;
+      // Conditions select classes but do not contribute their string contents.
+      if (node.type === 'ConditionalExpression') {
+        scanClassName(node.consequent);
+        scanClassName(node.alternate);
+        return;
+      }
+      if (node.type === 'BinaryExpression') {
+        if (node.operator === '&&') {
+          scanClassName(node.right);
+          return;
+        }
+        if (!['+', '||', '??'].includes(node.operator)) return;
+      }
       const text = node.type === 'StringLiteral' ? node.value
         : node.type === 'TemplateElement' ? (node.cooked ?? node.raw) : null;
       if (typeof text === 'string' && HEX_COLOR_REGEX.test(text)) {
