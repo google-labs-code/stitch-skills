@@ -128,12 +128,28 @@ The overall mood is **airy yet grounded**, creating an aspirational aesthetic th
 
 ## 6. Design System Notes for Stitch Generation
 
-When creating new screens for this project using Stitch, reference these specific instructions:
+When creating new screens for this project using Stitch, reference these specific instructions.
+
+**DESIGN SYSTEM (REQUIRED):**
+- Platform: Web, Desktop-first
+- Theme: Light, minimal, photography-first
+- Background: Warm Barely-There Cream (#FCFAFA) — `bg-background`
+- Surface: Crisp Very Light Gray (#F5F5F5) — `bg-card`
+- Primary Accent: Deep Muted Teal-Navy (#294056) — `bg-primary` / `text-primary`
+- Text Primary: Charcoal Near-Black (#2C2C2C) — `text-foreground`
+- Text Secondary: Soft Warm Gray (#6B6B6B) — `text-muted-foreground`
+- Font: Manrope — `font-sans`
+- Type Scale: Display `text-4xl`, section `text-3xl`, body `text-base`, meta `text-sm`
+- Shape: Buttons and inputs `rounded-lg`, cards `rounded-xl`
+- Shadows: `shadow-sm` on hover, flat at rest
+- Spacing: Cards `p-6`, grids `gap-6`, sections `py-20`
+- Layout: `max-w-7xl mx-auto`, `grid-cols-1 md:grid-cols-2 lg:grid-cols-4`
+- Section Order: Header → Hero → Product Grid → Editorial CTA → Footer
 
 ### Language to Use
 - **Atmosphere:** "Sophisticated minimalist sanctuary with gallery-like spaciousness"
-- **Button Shapes:** "Subtly rounded corners" (not "rounded-md" or "8px")
-- **Shadows:** "Whisper-soft diffused shadows on hover" (not "shadow-sm")
+- **Button Shapes:** "Subtly rounded corners" in prompt text; `rounded-lg` is the implementation token
+- **Shadows:** "Whisper-soft diffused shadows on hover" in prompt text; `shadow-sm` is the implementation token
 - **Spacing:** "Generous breathing room" and "expansive whitespace"
 
 ### Color References
@@ -141,6 +157,15 @@ Always use the descriptive names with hex codes:
 - Primary CTA: "Deep Muted Teal-Navy (#294056)"
 - Backgrounds: "Warm Barely-There Cream (#FCFAFA)" or "Crisp Very Light Gray (#F5F5F5)"
 - Text: "Charcoal Near-Black (#2C2C2C)" or "Soft Warm Gray (#6B6B6B)"
+
+### Tailwind Token Map
+Use these implementation tokens when generating or auditing screens; keep the descriptive language above in prompts:
+- **Colors:** `bg-background`, `bg-card`, `bg-primary`, `text-primary`, `text-foreground`, `text-muted-foreground`, `border-border`
+- **Typography:** `font-sans` (Manrope); display `text-4xl`, section `text-3xl`, body `text-base`, meta `text-sm`
+- **Spacing:** Card padding `p-6`, grid gap `gap-6`, section padding `py-20`
+- **Shape:** Buttons and inputs `rounded-lg`, cards `rounded-xl`, badges `rounded-full`
+- **Elevation:** `shadow-sm` on hover, none at rest
+- **Layout:** `max-w-7xl mx-auto`, `grid-cols-1 md:grid-cols-2 lg:grid-cols-4`
 
 ### Component Prompts
 - "Create a product card with gently rounded corners, full-bleed square product image, and whisper-soft shadow on hover"
