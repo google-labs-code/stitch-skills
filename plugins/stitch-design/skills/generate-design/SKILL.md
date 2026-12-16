@@ -32,7 +32,9 @@ variants using Stitch MCP.
 >   `conversation_list` + `conversation_list_messages` or `canvas_list`.
 > - **V1 (`/mcp/v1`):** If your server exposes `list_projects` /
 >   `generate_screen_from_text` instead of `project_list` /
->   `conversation_send_message`, use the V1 calls noted in each step.
+>   `conversation_send_message`, use the V1 calls noted in each step. On timeout,
+>   do **not** retry — follow
+>   [Recover Screens After a Timeout (V1)](#recover-screens-after-a-timeout-v1).
 > - **Legacy V1 projects on `/mcp/v2`:** If `canvas_*`, `file_*`, or
 >   `conversation_*` rejects a project because it is a legacy (non-`DESIGN_V2`)
 >   project, tell the user to open
@@ -162,6 +164,9 @@ is not already known.
   "deviceType": "DESKTOP"
 }
 ```
+
+  Keep the new screen's ID from `outputComponents` (`design.screens[].name`) and
+  use it for every later step: the screen may not be in `list_screens` yet.
 
 #### 4. Present AI Feedback
 
@@ -364,6 +369,34 @@ directly with `curl` or `web_fetch`.
 
 - **Naming**: Use the screen ID or a descriptive slug for the filename.
 - **Directory**: Ensure `.stitch/designs` exists.
+
+---
+
+### Recover Screens After a Timeout (V1)
+
+`generate_screen_from_text`, `edit_screens`, and `generate_variants` can take
+several minutes. If your MCP client stops waiting first, Stitch usually still
+finishes the screen. `list_screens` and `get_project` may leave out a new screen
+until the project is opened in the Stitch web UI (see
+[google-labs-code/stitch-sdk#149](https://github.com/google-labs-code/stitch-sdk/issues/149)),
+so an empty result does not mean the generation failed.
+
+1. Do **not** repeat the call: that can create a duplicate screen.
+2. If you have the screen ID, call `get_screen` with
+   `name: "projects/{projectId}/screens/{screenId}"`. This works even when
+   `list_screens` does not show the screen.
+3. If the call timed out before returning an ID, wait about 3 minutes, then call
+   `list_screens` **once** and look for an ID that was not there before.
+4. If the screen is still missing, stop polling: the list may not update until
+   the project is opened. Give the user a direct link to the project,
+   `https://stitch.withgoogle.com/projects/<projectId>` with the real project ID
+   filled in, and ask them to open it, let it load, and tell you. Then call
+   `list_screens` again. You do not need a screen ID from the user.
+5. Generate again only if the user confirms that the screen is not in the web UI
+   either.
+
+To avoid the timeout, let the MCP client wait at least 5 minutes for Stitch
+tools, if it has a setting for that.
 
 --------------------------------------------------------------------------------
 

@@ -53,6 +53,7 @@ Check `list_tools` to see whether Stitch MCP exposes **V2** (`project_list`, `ca
      - Call `[stitch_prefix]:file_get` (`{"projectId": "<projectId>", "paths": [...]}`) to batch-fetch image assets (base64-decode `data` → `assets/screens/{screen-name}.png`) or screen HTML (`content`, which can be rendered/screenshotted if no PNG exists).
    - **V1 (`/mcp/v1`):**
      - Call `[stitch_prefix]:list_screens` with the numeric `projectId`, then `[stitch_prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` to get `screenshot.name`, `htmlCode.name`, `width`, `height`, and `title`.
+     - `list_screens` may leave out recently generated screens until the project is opened in the Stitch web UI. If an expected screen is missing, give the user a direct link, `https://stitch.withgoogle.com/projects/<projectId>` with the real project ID filled in, and ask them to open it and let it load. Then call `list_screens` again.
      - Call `[stitch_prefix]:download_file` with `name` set to `screenshot.name`, base64-decode `image`, and save to `assets/screens/{screen-name}.png`.
    - Do **not** fetch `downloadUrl` directly with `web_fetch` or unauthenticated `curl` (those URLs require credentials and return a JSON wrapper).
    - Organize assets in order of the intended walkthrough flow.
