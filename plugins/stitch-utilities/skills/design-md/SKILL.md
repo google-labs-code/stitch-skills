@@ -44,6 +44,7 @@ To analyze a Stitch project, retrieve screen metadata and design assets using St
      - Parse the HTML to extract Tailwind classes, custom CSS, and component patterns.
    - **V1 (`/mcp/v1`):**
      - Call `[prefix]:list_screens` with the numeric `projectId`, then `[prefix]:get_screen` with `{"name": "projects/{projectId}/screens/{screenId}"}` (do **not** pass separate `projectId` and `screenId` parameters) to retrieve `htmlCode.name` and `screenshot.name` (when present).
+     - `list_screens` may leave out recently generated screens until the project is opened in the Stitch web UI. If an expected screen is missing, give the user a direct link, `https://stitch.withgoogle.com/projects/<projectId>` with the real project ID filled in, and ask them to open it and let it load. Then call `list_screens` again.
      - Call `[prefix]:download_file` with `name` set to `htmlCode.name` (raw HTML in `html`) and optionally `screenshot.name` (base64 PNG in `image`).
    - Do **not** fetch `downloadUrl` directly with `web_fetch`, `read_url_content`, or `curl` (those URLs require credentials and return a JSON wrapper rather than raw HTML/PNG).
 
