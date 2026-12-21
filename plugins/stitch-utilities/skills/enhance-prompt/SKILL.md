@@ -48,9 +48,10 @@ Evaluate what's missing from the user's prompt:
 Look for a `DESIGN.md` file in the current project:
 
 **If DESIGN.md exists:**
-1. Read the file to extract the design system block
-2. Include the color palette, typography, and component styles
-3. Format as a "DESIGN SYSTEM (REQUIRED)" section in the output
+1. Read the file and use Section 6 ("Design System Notes for Stitch Generation") as the source of truth
+2. Copy that block verbatim, including colors, typography, spacing, shape, shadows, layout, and section order
+3. If Section 6 is missing, assemble the same block from the color, typography, component, and layout sections
+4. Format it as a single "DESIGN SYSTEM (REQUIRED)" section in the output
 
 **If DESIGN.md does not exist:**
 1. Add this note at the end of the enhanced prompt:
@@ -123,10 +124,18 @@ Structure the enhanced prompt in this order:
 **DESIGN SYSTEM (REQUIRED):**
 - Platform: [Web/Mobile], [Desktop/Mobile]-first
 - Theme: [Light/Dark], [style descriptors]
-- Background: [Color description] (#hex)
-- Primary Accent: [Color description] (#hex) for [role]
-- Text Primary: [Color description] (#hex)
-- [Additional design tokens...]
+- Background: [Color description] (#hex) — `bg-background`
+- Surface: [Color description] (#hex) — `bg-card`
+- Primary Accent: [Color description] (#hex) — `bg-primary` / `text-primary`
+- Text Primary: [Color description] (#hex) — `text-foreground`
+- Text Secondary: [Color description] (#hex) — `text-muted-foreground`
+- Font: [Description] — `font-sans`
+- Type Scale: [e.g., H1 `text-4xl`, H2 `text-3xl`, body `text-base`]
+- Shape: [e.g., buttons `rounded-lg`, cards `rounded-xl`]
+- Shadows: [e.g., `shadow-sm`, `shadow-md` on hover]
+- Spacing: [e.g., `p-6`, `gap-8`, sections `py-20`]
+- Layout: [e.g., `max-w-7xl mx-auto`, `grid-cols-1 md:grid-cols-2 lg:grid-cols-4`]
+- Section Order: [e.g., Header → Hero → Content → CTA → Footer]
 
 **Page Structure:**
 1. **[Section]:** [Description]
