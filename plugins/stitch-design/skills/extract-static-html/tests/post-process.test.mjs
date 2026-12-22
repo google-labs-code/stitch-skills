@@ -108,3 +108,35 @@ test('inlineImages inlines valid local images and never base64-encodes host or n
     fs.rmSync(outerDir, { recursive: true, force: true });
   }
 });
+
+test('inlineImages does not rewrite hyphenated attributes like data-src or data-href', () => {
+  const outerDir = fs.mkdtempSync(path.join(os.tmpdir(), 'stitch-inline-attrs-'));
+  try {
+    const baseDir = path.join(outerDir, 'app');
+    fs.mkdirSync(path.join(baseDir, 'img'), { recursive: true });
+    fs.writeFileSync(path.join(baseDir, 'img', 'ok.png'), Buffer.from('PNGDATA'));
+
+    const inputHtml = [
+      '<img data-src="img/ok.png" src="img/ok.png">',
+      '<video data-poster="img/ok.png" poster="img/ok.png"></video>',
+      '<object custom-data="img/ok.png" data="img/ok.png"></object>',
+      '<svg><image data-href="img/ok.png" href="img/ok.png" custom-xlink:href="img/ok.png" xlink:href="img/ok.png"/></svg>',
+    ].join('\n');
+
+    const { html, stats } = inlineImages(inputHtml, baseDir, 5 * 1024 * 1024, false);
+
+    assert.equal(stats.srcInlined, 5);
+    assert.ok(html.includes('data-src="img/ok.png"'));
+    assert.ok(html.includes('data-poster="img/ok.png"'));
+    assert.ok(html.includes('custom-data="img/ok.png"'));
+    assert.ok(html.includes('data-href="img/ok.png"'));
+    assert.ok(html.includes('custom-xlink:href="img/ok.png"'));
+    assert.match(html, /\ssrc="data:image\/png;base64,/);
+    assert.match(html, /\sposter="data:image\/png;base64,/);
+    assert.match(html, /\sdata="data:image\/png;base64,/);
+    assert.match(html, /\shref="data:image\/png;base64,/);
+    assert.match(html, /\sxlink:href="data:image\/png;base64,/);
+  } finally {
+    fs.rmSync(outerDir, { recursive: true, force: true });
+  }
+});

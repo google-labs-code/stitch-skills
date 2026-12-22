@@ -328,8 +328,8 @@ export function inlineImages(
   // Handle src, poster, data attributes
   const srcAttrs = ['src', 'poster', 'data'];
   for (const attr of srcAttrs) {
-    const regex = new RegExp(`${attr}="((?!https?:\\/\\/|data:|\\/\\/)[^"]+)"`, 'g');
-    html = html.replace(regex, (match: string, localPath: string) => {
+    const regex = new RegExp(`(\\s)(${attr})="((?!https?:\\/\\/|data:|\\/\\/)[^"]+)"`, 'g');
+    html = html.replace(regex, (match: string, ws: string, _attrName: string, localPath: string) => {
       const resolved = resolveLocalFile(localPath, baseDir);
       if (!resolved) {
         if (!localPath.endsWith('.js') && !localPath.endsWith('.css')) {
@@ -354,7 +354,7 @@ export function inlineImages(
       }
 
       stats.srcInlined++;
-      return `${attr}="data:${result.mime};base64,${result.b64}"`;
+      return `${ws}${attr}="data:${result.mime};base64,${result.b64}"`;
     });
   }
 
@@ -394,8 +394,8 @@ export function inlineImages(
   }
 
   // --- Inline SVG <image href="..."> and xlink:href ---
-  const svgHrefRegex = /(href|xlink:href)="((?!https?:\/\/|data:|\/\/)[^"]+)"/g;
-  html = html.replace(svgHrefRegex, (match: string, attrName: string, localPath: string) => {
+  const svgHrefRegex = /(\s)(href|xlink:href)="((?!https?:\/\/|data:|\/\/)[^"]+)"/g;
+  html = html.replace(svgHrefRegex, (match: string, ws: string, attrName: string, localPath: string) => {
     // Skip non-image hrefs (like <a href>)
     if (!localPath.match(/\.(svg|png|jpg|jpeg|gif|webp|avif|bmp|ico)$/i)) {
       return match;
@@ -423,7 +423,7 @@ export function inlineImages(
     }
 
     stats.srcInlined++;
-    return `${attrName}="data:${result.mime};base64,${result.b64}"`;
+    return `${ws}${attrName}="data:${result.mime};base64,${result.b64}"`;
   });
 
   return { html, stats };
