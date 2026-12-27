@@ -21,16 +21,19 @@ else
     exit 1
 fi
 
-# Read the configured CSS path. Tailwind v4 deliberately has no config file.
+# Read the configured Tailwind paths. Tailwind v4 deliberately has no config file.
 if ! command -v node >/dev/null 2>&1; then
     echo -e "${RED}✗${NC} Node.js is required to read components.json"
     exit 1
 fi
-CSS_FILE=$(node -e '
-    const fs = require("node:fs");
-    const config = JSON.parse(fs.readFileSync("components.json", "utf8"));
-    process.stdout.write(config.tailwind?.css || "");
-')
+read_tailwind_path() {
+    node -e '
+        const fs = require("node:fs");
+        const config = JSON.parse(fs.readFileSync("components.json", "utf8"));
+        process.stdout.write(config.tailwind?.[process.argv[1]] || "");
+    ' "$1"
+}
+CSS_FILE=$(read_tailwind_path css)
 if [ -z "$CSS_FILE" ]; then
     for candidate in src/index.css src/globals.css app/globals.css; do
         if [ -f "$candidate" ]; then
@@ -51,11 +54,21 @@ fi
 
 if [ "$TAILWIND_V4" = true ]; then
     echo -e "${GREEN}✓${NC} Tailwind CSS-first setup found"
-elif [ -f "tailwind.config.js" ] || [ -f "tailwind.config.cjs" ] || [ -f "tailwind.config.mjs" ] || [ -f "tailwind.config.ts" ]; then
-    echo -e "${GREEN}✓${NC} Tailwind config found"
 else
-    echo -e "${RED}✗${NC} Tailwind config or CSS-first import not found"
-    exit 1
+    TAILWIND_CONFIG=$(read_tailwind_path config)
+    if [ -z "$TAILWIND_CONFIG" ]; then
+        for candidate in tailwind.config.{js,cjs,mjs,ts}; do
+            if [ -f "$candidate" ]; then
+                TAILWIND_CONFIG=$candidate
+                break
+            fi
+        done
+    fi
+    if [ ! -f "$TAILWIND_CONFIG" ]; then
+        echo -e "${RED}✗${NC} Tailwind config or CSS-first import not found"
+        exit 1
+    fi
+    echo -e "${GREEN}✓${NC} Tailwind config found"
 fi
 
 # Check if tsconfig.json or jsconfig.json has path aliases
