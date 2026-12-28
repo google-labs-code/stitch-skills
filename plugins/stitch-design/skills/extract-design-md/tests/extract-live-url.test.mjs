@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   assembleResult,
+  extractInPage,
   colorSchemeForBackground,
   filterCustomProperties,
   isSandboxLaunchError,
@@ -191,4 +192,51 @@ test('pickCard returns the first candidate with a real background', () => {
   const card = { 'background-color': '#f0edef', 'border-radius': '8px' };
   assert.equal(pickCard([section, card]), card);
   assert.equal(pickCard([section]), null);
+});
+
+// Browser coverage for DOM visibility and button-like links. Puppeteer is optional for unit-only runs.
+const puppeteer = await import('puppeteer').catch((err) => {
+  if (err.code === 'ERR_MODULE_NOT_FOUND') return null;
+  throw err;
+});
+
+test('extractInPage selects visible CTA links and headings, not hidden elements or text links', { skip: !puppeteer && 'Puppeteer not installed' }, async () => {
+  const browser = await launchBrowser(puppeteer.default.launch.bind(puppeteer.default));
+  try {
+    const page = await browser.newPage();
+    await page.setContent(`
+      <body style="background:#fff">
+        <header>
+          <button style="background:#ebeced">Menu</button>
+          <a href="#" role="button" style="background:#555">Role button</a>
+        </header>
+        <h1 style="display:none;font-size:10px">Hidden</h1>
+        <div style="visibility:hidden"><h1 style="font-size:11px">Hidden ancestor</h1></div>
+        <h2 style="opacity:0;font-size:12px">Hidden</h2>
+        <main>
+          <h1 style="font-size:56px">Hero</h1>
+          <h2 style="font-size:40px">Section</h2>
+          <a href="#" style="color:magenta">Normal text link</a>
+          <a href="#" style="background:magenta;padding:8px">Inline text link</a>
+          <a href="#" style="display:inline-block;background:green;padding:12px 24px;opacity:0">Hidden CTA</a>
+          <a href="#" style="display:inline-block;background:#0071e3;color:#fff;padding:12px 24px;border-radius:999px">Get Started</a>
+        </main>
+      </body>`);
+    const raw = await page.evaluate(extractInPage);
+    assert.equal(raw.buttons.length, 3);
+    const result = assembleResult(raw);
+    assert.equal(result.button['background-color'], '#0071e3');
+    assert.equal(result.h1['font-size'], '56px');
+    assert.equal(result.h2['font-size'], '40px');
+    await page.setContent('<h1 style="display:none">Hidden</h1><div style="opacity:0"><h2>Hidden</h2></div>');
+    const hidden = await page.evaluate(extractInPage);
+    assert.equal(hidden.h1, null);
+    assert.equal(hidden.h2, null);
+    await page.setContent('<div style="visibility:hidden"><h1 style="visibility:visible;font-size:44px">Visible</h1></div><h2 style="visibility:collapse">Collapsed</h2>');
+    const override = await page.evaluate(extractInPage);
+    assert.equal(override.h1['font-size'], '44px');
+    assert.equal(override.h2, null);
+  } finally {
+    await browser.close();
+  }
 });

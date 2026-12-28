@@ -221,7 +221,7 @@ export async function launchBrowser(launch) {
   }
 }
 
-function extractInPage() {
+export function extractInPage() {
   const pick = (el, props) => {
     if (!el) return null;
     const cs = getComputedStyle(el);
@@ -230,9 +230,10 @@ function extractInPage() {
   const visible = (el) => {
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return false;
+    if (getComputedStyle(el).visibility !== 'visible') return false;
     for (let node = el; node; node = node.parentElement) {
       const cs = getComputedStyle(node);
-      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) {
+      if (cs.display === 'none' || parseFloat(cs.opacity) === 0) {
         return false;
       }
     }
@@ -248,8 +249,16 @@ function extractInPage() {
       if (name.startsWith('--')) customProps[name] = cs.getPropertyValue(name).trim();
     }
   }
-  const buttons = [...document.querySelectorAll('button, [role="button"], input[type="submit"]')]
+  const buttons = [...document.querySelectorAll('button, [role="button"], input[type="submit"], a[href]')]
     .filter(visible)
+    .filter((el) => {
+      if (el.tagName !== 'A' || el.getAttribute('role') === 'button') return true;
+      const cs = getComputedStyle(el);
+      // A boxed, padded link is a button-like CTA, unlike an inline text link.
+      return ['block', 'inline-block', 'flex', 'inline-flex', 'grid', 'inline-grid'].includes(cs.display) &&
+        ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'].every((p) => parseFloat(cs[p]) > 0) &&
+        cs.backgroundColor !== 'rgba(0, 0, 0, 0)';
+    })
     .slice(0, 50)
     .map((el) => {
       const rect = el.getBoundingClientRect();
@@ -270,8 +279,8 @@ function extractInPage() {
       pick(document.body, ['background-color'])?.['background-color'],
       pick(document.documentElement, ['background-color'])?.['background-color'],
     ],
-    h1: pick(document.querySelector('h1'), textProps),
-    h2: pick(document.querySelector('h2'), textProps),
+    h1: pick([...document.querySelectorAll('h1')].find(visible), textProps),
+    h2: pick([...document.querySelectorAll('h2')].find(visible), textProps),
     link: pick(document.querySelector('a'), ['color']),
     buttons,
     cards,
