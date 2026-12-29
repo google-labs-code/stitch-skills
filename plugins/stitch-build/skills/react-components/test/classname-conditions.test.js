@@ -30,6 +30,9 @@ for (const expression of [
   '(color === "#fff") && "bg-brand"',
   'isWhite("#fff") && "bg-brand"',
   'cn({ "bg-brand": color === "#fff" })',
+  'cn({ "bg-brand": isWhite("#fff") })',
+  'clsx(["p-2", { "bg-muted": !palette.includes("#abc") }])',
+  'classNames(color && { "text-brand": colors["#fff"] })',
   'color === "#fff" ? (isDark("#000") ? "bg-muted" : "bg-brand") : "bg-default"',
 ]) {
   test(`allows hex strings used only to choose theme classes: ${expression}`, () => {
@@ -41,6 +44,10 @@ for (const expression of [
 for (const expression of [
   'color === "#fff" ? "bg-brand" : "bg-[#123456]"',
   'isWhite("#fff") && "text-[#abcdef]"',
+  'cn({ "bg-[#fff]": enabled })',
+  'clsx({ ["text-[#abc]"]: enabled })',
+  'cn(getClass({ active: "bg-[#abc]" }))',
+  'cn({ active: "text-[#abc]" }.active)',
   '"bg-[#abc]" || "bg-brand"',
   '"bg-[" + "#abcdef" + "]"',
   'null ?? "bg-[#123456]"',
