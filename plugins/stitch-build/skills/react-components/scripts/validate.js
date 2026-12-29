@@ -34,17 +34,28 @@ async function validateComponent(filePath) {
 
     console.log("🔍 Scanning AST...");
 
-    const scanClassName = (node) => {
+    const scanClassName = (node, inClassList = false) => {
       if (!node || typeof node !== 'object') return;
+      // Class helpers emit object keys. The values only decide which keys to include.
+      if (inClassList && node.type === 'KeyValueProperty') {
+        scanClassName(node.key);
+        return;
+      }
+      if (node.type === 'CallExpression') {
+        inClassList = ['cn', 'clsx', 'classNames'].includes(node.callee?.value);
+      } else if (node.type === 'MemberExpression') {
+        // A lookup can return the object's value as a class name.
+        inClassList = false;
+      }
       // Conditions select classes but do not contribute their string contents.
       if (node.type === 'ConditionalExpression') {
-        scanClassName(node.consequent);
-        scanClassName(node.alternate);
+        scanClassName(node.consequent, inClassList);
+        scanClassName(node.alternate, inClassList);
         return;
       }
       if (node.type === 'BinaryExpression') {
         if (node.operator === '&&') {
-          scanClassName(node.right);
+          scanClassName(node.right, inClassList);
           return;
         }
         if (!['+', '||', '??'].includes(node.operator)) return;
@@ -56,7 +67,7 @@ async function validateComponent(filePath) {
       }
       for (const key in node) {
         if (key !== 'span' && node[key] && typeof node[key] === 'object') {
-          scanClassName(node[key]);
+          scanClassName(node[key], inClassList);
         }
       }
     };
