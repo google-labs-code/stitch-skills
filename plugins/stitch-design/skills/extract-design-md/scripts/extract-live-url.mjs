@@ -67,6 +67,24 @@ function oklabToHex(L, a, b) {
   );
 }
 
+// CIE Lab is relative to the D50 white point, so the matrix below goes from
+// XYZ (D50) straight to linear sRGB (D65).
+function labToHex(L, a, b) {
+  const epsilon = 216 / 24389;
+  const kappa = 24389 / 27;
+  const fy = (L + 16) / 116;
+  const fx = a / 500 + fy;
+  const fz = fy - b / 200;
+  const X = 0.9642956764 * (fx ** 3 > epsilon ? fx ** 3 : (116 * fx - 16) / kappa);
+  const Y = L > kappa * epsilon ? fy ** 3 : L / kappa;
+  const Z = 0.8251046025 * (fz ** 3 > epsilon ? fz ** 3 : (116 * fz - 16) / kappa);
+  return linearToHex(
+    3.1341358529 * X - 1.6173859980 * Y - 0.4906622179 * Z,
+    -0.9787954766 * X + 1.9162543774 * Y + 0.0334428734 * Z,
+    0.0719553926 * X - 0.2289767598 * Y + 1.4053860351 * Z,
+  );
+}
+
 function displayP3ToHex(r, g, b) {
   const lin = (c) => {
     const clamped = Math.min(1, Math.max(0, c));
@@ -109,7 +127,7 @@ function parseColor(value) {
     return alpha > 0 ? { hex: `#${h.slice(0, 6)}`, alpha } : null;
   }
 
-  const fn = v.match(/^(rgba?|oklch|oklab|color)\(([^)]*)\)$/);
+  const fn = v.match(/^(rgba?|oklch|oklab|lch|lab|color)\(([^)]*)\)$/);
   if (!fn) return null;
   const kind = fn[1];
 
@@ -157,6 +175,24 @@ function parseColor(value) {
     }
     if (hexOut.includes('NaN')) return null;
     return { hex: hexOut, alpha };
+  }
+
+  if (kind === 'lch' || kind === 'lab') {
+    if (parts.length < 3) return null;
+    const L = num(parts[0], 100);
+    let a;
+    let b;
+    if (kind === 'lch') {
+      const C = num(parts[1], 150);
+      const rad = (parseHue(parts[2]) * Math.PI) / 180;
+      a = C * Math.cos(rad);
+      b = C * Math.sin(rad);
+    } else {
+      a = num(parts[1], 125);
+      b = num(parts[2], 125);
+    }
+    if (![L, a, b].every(Number.isFinite)) return null;
+    return { hex: labToHex(L, a, b), alpha };
   }
 
   return null;
