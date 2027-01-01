@@ -70,6 +70,40 @@ test('normalizeColor handles none components without emitting NaN', () => {
   assert.equal(normalizeColor('oklch(none none none)'), '#000000');
 });
 
+test('normalizeColor converts lab and lch values to hex', () => {
+  // Tailwind's neutral-950, neutral-50 and blue-500 as Next.js ships them.
+  assert.equal(normalizeColor('lab(2.75381 0 0)'), '#0a0a0a');
+  assert.equal(normalizeColor('lab(98.26% 0 0)'), '#fafafa');
+  assert.equal(normalizeColor('lab(54.1736% 13.3369 -74.6839)'), normalizeColor('oklch(0.623 0.214 259.815)'));
+  assert.equal(normalizeColor('lab(0 0 0)'), '#000000');
+  assert.equal(normalizeColor('lab(100 0 0)'), '#ffffff');
+  assert.equal(normalizeColor('lab(50% 20% -40%)'), normalizeColor('lab(50 25 -50)'));
+  assert.equal(normalizeColor('lch(50% 20% 90deg)'), normalizeColor('lab(50 0 30)'));
+  assert.equal(normalizeColor('lch(50 0 none)'), normalizeColor('lab(50 none none)'));
+  assert.equal(normalizeColor('lab(0 0 0 / 0.5)'), '#808080');
+  assert.equal(normalizeColor('lab(50 0 0 / 0)'), null);
+});
+
+test('assembleResult reports a dark page with lab colors as dark', () => {
+  const result = assembleResult({
+    title: 'Dark',
+    backgroundCandidates: ['lab(2.75381 0 0)', 'rgba(0, 0, 0, 0)'],
+    bodyText: { color: 'lab(98.26 0 0)' },
+    h1: null,
+    h2: null,
+    link: null,
+    buttons: [{ 'background-color': 'lab(54.1736 13.3369 -74.6839)', color: 'rgb(255, 255, 255)', inMain: true, area: 4000 }],
+    cards: [],
+    spacingSamples: [],
+    customProps: {},
+    logo: null,
+    ogImage: null,
+  });
+  assert.equal(result.colorScheme, 'dark');
+  assert.deepEqual(result.body, { color: '#fafafa', 'background-color': '#0a0a0a' });
+  assert.deepEqual(result.button, { 'background-color': '#2b7fff', color: '#ffffff' });
+});
+
 test('normalizeColor converts display-p3 colors instead of dropping them', () => {
   assert.equal(normalizeColor('color(display-p3 0 0 0)'), '#000000');
   assert.equal(normalizeColor('color(display-p3 1 1 1)'), '#ffffff');
